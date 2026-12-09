@@ -250,6 +250,28 @@
         padding: 4px 10px;
       }
 
+      /* Area scrollabile al tocco (soggetto + griglia dispositivi) */
+      .main-scroll-area {
+        flex: 1;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #475569 transparent;
+      }
+
+      .main-scroll-area::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .main-scroll-area::-webkit-scrollbar-thumb {
+        background: #475569;
+        border-radius: 6px;
+      }
+
       /* Scheda Dati Soggetto Touch */
       .rpi-subject-card {
         flex-shrink: 0;
@@ -331,13 +353,9 @@
         display: flex;
       }
 
-      /* Griglia scrollabile */
+      /* Griglia dispositivi (scroll gestito da .main-scroll-area) */
       .grid-scroll-area {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 12px 14px;
+        padding: 12px 14px 16px 14px;
       }
 
       .device-grid {
@@ -345,6 +363,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
         align-content: start;
+        touch-action: pan-y;
       }
 
       /* Su schermi landscape (es. 800x480 o 1280x720) mostra 3-4 colonne */
@@ -393,6 +412,7 @@
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
         position: relative;
         transition: border-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+        touch-action: pan-y;
       }
 
       .device-card.is-recording {
@@ -707,6 +727,8 @@
         min-height: 0;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
         padding: 14px;
         display: flex;
         flex-direction: column;
@@ -994,72 +1016,74 @@
 
       <!-- TAB 1: SCAN & GRID VIEW -->
       <main id="DEV_SCAN_TAB" class="tab-view active">
-        <div class="sub-toolbar">
-          <label class="toggle-wrap" for="remember_layout_flag">
-            <input id="remember_layout_flag" type="checkbox" />
-            <span>Salva ordine e ID</span>
-          </label>
-          <div class="toolbar-actions">
-            <span id="saved_layout_badge" class="saved-count-badge" style="display:none;">0</span>
-            <button id="reorder_mode_btn" type="button" class="pill-btn">Ordina</button>
-            <button id="reset_layout_btn" type="button" class="pill-btn danger" style="display:none;">Reset</button>
-          </div>
-        </div>
-
-        <!-- SCHEDA SOGGETTO NELLA HOME TOUCH -->
-        <div class="rpi-subject-card">
-          <div class="rpi-subj-header">
-            <span>DATI SOGGETTO (NOTE JSON AUTOMATICHE)</span>
-            <button id="subj_regen_btn" type="button" class="btn-regen-rpi">Nuovo ID</button>
-          </div>
-          <div class="rpi-subj-grid">
-            <!-- Riga 1: Identificazione e Sessione -->
-            <div class="rpi-field">
-              <label for="subj_id">ID Soggetto</label>
-              <input id="subj_id" type="text" readonly style="font-family:monospace; background:#1e293b; color:#38bdf8;" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_name">Nome</label>
-              <input id="subj_name" type="text" placeholder="Nome" inputmode="text" autocomplete="name" enterkeyhint="next" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_experiment">Esperimento</label>
-              <input id="subj_experiment" type="text" placeholder="Es. Protocollo_A" inputmode="text" enterkeyhint="next" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_session">Sessione</label>
-              <input id="subj_session" type="number" min="1" step="1" placeholder="1" inputmode="numeric" enterkeyhint="next" />
-            </div>
-
-            <!-- Riga 2: Dati Antropometrici -->
-            <div class="rpi-field">
-              <label for="subj_age">Età</label>
-              <input id="subj_age" type="number" min="1" max="120" placeholder="Anni" inputmode="numeric" enterkeyhint="next" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_height">Altezza (m)</label>
-              <input id="subj_height" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.75" inputmode="decimal" enterkeyhint="next" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_weight">Peso (kg)</label>
-              <input id="subj_weight" type="number" step="0.1" min="10" max="300" placeholder="70.5" inputmode="decimal" enterkeyhint="done" />
-            </div>
-            <div class="rpi-field">
-              <label for="subj_gender">Sesso</label>
-              <select id="subj_gender">
-                <option value="M">M</option>
-                <option value="F">F</option>
-              </select>
+        <div class="main-scroll-area" id="scan_main_scroll">
+          <div class="sub-toolbar">
+            <label class="toggle-wrap" for="remember_layout_flag">
+              <input id="remember_layout_flag" type="checkbox" />
+              <span>Salva ordine e ID</span>
+            </label>
+            <div class="toolbar-actions">
+              <span id="saved_layout_badge" class="saved-count-badge" style="display:none;">0</span>
+              <button id="reorder_mode_btn" type="button" class="pill-btn">Ordina</button>
+              <button id="reset_layout_btn" type="button" class="pill-btn danger" style="display:none;">Reset</button>
             </div>
           </div>
-        </div>
 
-        <div class="grid-scroll-area">
-          <div id="scan_tab_dev_grid" class="device-grid">
-            <div id="empty_state_msg" class="empty-state">
-              <div class="empty-state-title">Nessun sensore connesso</div>
-              <div class="empty-state-desc">
-                Tocca <b>Connect</b> per associare un sensore SGS oppure <b>Reconnect All</b> per ricollegare i dispositivi già salvati.
+          <!-- SCHEDA SOGGETTO NELLA HOME TOUCH -->
+          <div class="rpi-subject-card">
+            <div class="rpi-subj-header">
+              <span>DATI SOGGETTO (NOTE JSON AUTOMATICHE)</span>
+              <button id="subj_regen_btn" type="button" class="btn-regen-rpi">Nuovo ID</button>
+            </div>
+            <div class="rpi-subj-grid">
+              <!-- Riga 1: Identificazione e Sessione -->
+              <div class="rpi-field">
+                <label for="subj_id">ID Soggetto</label>
+                <input id="subj_id" type="text" readonly style="font-family:monospace; background:#1e293b; color:#38bdf8;" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_name">Nome</label>
+                <input id="subj_name" type="text" placeholder="Nome" inputmode="text" autocomplete="name" enterkeyhint="next" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_experiment">Esperimento</label>
+                <input id="subj_experiment" type="text" placeholder="Es. Protocollo_A" inputmode="text" enterkeyhint="next" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_session">Sessione</label>
+                <input id="subj_session" type="number" min="1" step="1" placeholder="1" inputmode="numeric" enterkeyhint="next" />
+              </div>
+
+              <!-- Riga 2: Dati Antropometrici -->
+              <div class="rpi-field">
+                <label for="subj_age">Età</label>
+                <input id="subj_age" type="number" min="1" max="120" placeholder="Anni" inputmode="numeric" enterkeyhint="next" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_height">Altezza (m)</label>
+                <input id="subj_height" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.75" inputmode="decimal" enterkeyhint="next" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_weight">Peso (kg)</label>
+                <input id="subj_weight" type="number" step="0.1" min="10" max="300" placeholder="70.5" inputmode="decimal" enterkeyhint="done" />
+              </div>
+              <div class="rpi-field">
+                <label for="subj_gender">Sesso</label>
+                <select id="subj_gender">
+                  <option value="M">M</option>
+                  <option value="F">F</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-scroll-area">
+            <div id="scan_tab_dev_grid" class="device-grid">
+              <div id="empty_state_msg" class="empty-state">
+                <div class="empty-state-title">Nessun sensore connesso</div>
+                <div class="empty-state-desc">
+                  Tocca <b>Connect</b> per associare un sensore SGS oppure <b>Reconnect All</b> per ricollegare i dispositivi già salvati.
+                </div>
               </div>
             </div>
           </div>
@@ -2791,6 +2815,49 @@
           document.addEventListener('focusout', function (ev) {
             if (!wantsKeyboard(ev.target)) return;
             hideTimer = setTimeout(function () { osk(false); }, 280);
+          });
+        })();
+
+        // Scroll al dito sulle card (Chromium/Wayland a volte ignora pan nativo)
+        (function setupTouchPanScroll() {
+          const areas = [
+            document.getElementById('scan_main_scroll'),
+            ...document.querySelectorAll('.panel-scroll')
+          ].filter(Boolean);
+          const interactive = 'input,select,textarea,button,a,label';
+
+          areas.forEach((el) => {
+            let pid = null;
+            let startY = 0;
+            let startScroll = 0;
+            let dragging = false;
+
+            el.addEventListener('pointerdown', (e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              if (e.target.closest(interactive)) return;
+              pid = e.pointerId;
+              startY = e.clientY;
+              startScroll = el.scrollTop;
+              dragging = false;
+            });
+            el.addEventListener('pointermove', (e) => {
+              if (pid == null || e.pointerId !== pid) return;
+              const dy = startY - e.clientY;
+              if (!dragging) {
+                if (Math.abs(dy) < 10) return;
+                dragging = true;
+                try { el.setPointerCapture(pid); } catch (err) {}
+              }
+              el.scrollTop = startScroll + dy;
+              e.preventDefault();
+            }, { passive: false });
+            function endDrag(e) {
+              if (pid == null || (e && e.pointerId !== pid)) return;
+              pid = null;
+              dragging = false;
+            }
+            el.addEventListener('pointerup', endDrag);
+            el.addEventListener('pointercancel', endDrag);
           });
         })();
 
