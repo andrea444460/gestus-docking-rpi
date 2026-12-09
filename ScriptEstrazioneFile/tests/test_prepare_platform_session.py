@@ -38,10 +38,22 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         session = Path(tmp)
-        # layout 3: 1x SGS1 torso + 2x SGS2 feet (uno con obs per time shift)
-        _device(session, "SGS1A1", "torso", with_obs=True)
-        _device(session, "SGS2A1", "calcn_l", with_obs=True)
-        _device(session, "SGS2A2", "calcn_r", with_obs=False)
+        # layout 3: cartelle = posizione OpenSim (come extract), non device id
+        def _pos_device(seg: str, device_id: str, *, with_obs: bool) -> None:
+            d = session / seg
+            d.mkdir()
+            (d / f"{device_id}_REC_x_header.txt").write_text(
+                "Recording Information\n---------------------\n"
+                f"device position: {seg}\n\nCRC: OK\n",
+                encoding="utf-8",
+            )
+            (d / f"{device_id}_REC_x_imu.bin").write_bytes(b"IMU")
+            if with_obs:
+                (d / f"{device_id}_REC_x_gnss.obs").write_text("obs\n", encoding="utf-8")
+
+        _pos_device("torso", "SGS1A26110001", with_obs=True)
+        _pos_device("calcn_l", "SGS2A26110001", with_obs=True)
+        _pos_device("calcn_r", "SGS2A26110002", with_obs=False)
 
         staging, meta = mod.prepare_staging(session, "testsubject")
         assert staging.is_dir()
@@ -61,6 +73,7 @@ def main() -> int:
         assert "metadata.json" in meta["file_list"]
         loaded = json.loads((staging / "metadata.json").read_text(encoding="utf-8"))
         by_seg = {d["segment"]: d for d in loaded["devices"]}
+        assert by_seg["torso"]["id"] == "SGS1A26110001"
         assert by_seg["torso"]["has_gnss"] is True
         assert by_seg["calcn_l"]["has_gnss"] is False
         assert by_seg["calcn_r"]["has_gnss"] is False
