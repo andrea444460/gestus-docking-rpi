@@ -1003,29 +1003,29 @@
             </div>
             <div class="rpi-field">
               <label for="subj_name">Nome</label>
-              <input id="subj_name" type="text" placeholder="Nome" />
+              <input id="subj_name" type="text" placeholder="Nome" inputmode="text" autocomplete="name" enterkeyhint="next" />
             </div>
             <div class="rpi-field">
               <label for="subj_experiment">Esperimento</label>
-              <input id="subj_experiment" type="text" placeholder="Es. Protocollo_A" />
+              <input id="subj_experiment" type="text" placeholder="Es. Protocollo_A" inputmode="text" enterkeyhint="next" />
             </div>
             <div class="rpi-field">
               <label for="subj_session">Sessione</label>
-              <input id="subj_session" type="number" min="1" step="1" placeholder="1" />
+              <input id="subj_session" type="number" min="1" step="1" placeholder="1" inputmode="numeric" enterkeyhint="next" />
             </div>
 
             <!-- Riga 2: Dati Antropometrici -->
             <div class="rpi-field">
               <label for="subj_age">Età</label>
-              <input id="subj_age" type="number" min="1" max="120" placeholder="Anni" />
+              <input id="subj_age" type="number" min="1" max="120" placeholder="Anni" inputmode="numeric" enterkeyhint="next" />
             </div>
             <div class="rpi-field">
               <label for="subj_height">Altezza (m)</label>
-              <input id="subj_height" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.75" />
+              <input id="subj_height" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.75" inputmode="decimal" enterkeyhint="next" />
             </div>
             <div class="rpi-field">
               <label for="subj_weight">Peso (kg)</label>
-              <input id="subj_weight" type="number" step="0.1" min="10" max="300" placeholder="70.5" />
+              <input id="subj_weight" type="number" step="0.1" min="10" max="300" placeholder="70.5" inputmode="decimal" enterkeyhint="done" />
             </div>
             <div class="rpi-field">
               <label for="subj_gender">Sesso</label>
@@ -2711,6 +2711,33 @@
           document.getElementById('subj_id').value = generateSubjectId();
           saveSubjectDataToStorage();
         });
+
+        // Tastiera su schermo (Squeekboard) via server del launcher: Chromium kiosk non la apre da solo.
+        (function setupOnScreenKeyboard() {
+          let hideTimer = null;
+          function osk(show) {
+            try {
+              fetch(show ? '/osk/show' : '/osk/hide', { method: 'GET', cache: 'no-store' }).catch(function () {});
+            } catch (err) {}
+          }
+          function wantsKeyboard(el) {
+            if (!el || el.readOnly || el.disabled) return false;
+            const tag = (el.tagName || '').toUpperCase();
+            if (tag === 'TEXTAREA') return true;
+            if (tag !== 'INPUT') return false;
+            const type = (el.type || 'text').toLowerCase();
+            return type === 'text' || type === 'search' || type === 'number' || type === 'tel' || type === '';
+          }
+          document.addEventListener('focusin', function (ev) {
+            if (!wantsKeyboard(ev.target)) return;
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            osk(true);
+          });
+          document.addEventListener('focusout', function (ev) {
+            if (!wantsKeyboard(ev.target)) return;
+            hideTimer = setTimeout(function () { osk(false); }, 250);
+          });
+        })();
 
         updateSavedLayoutBadge();
         UpdateEmptyState();

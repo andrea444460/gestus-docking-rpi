@@ -55,6 +55,30 @@ def find_free_port(preferred_port: int = 8765) -> int:
             return s.getsockname()[1]
 
 
+def _set_osk_visible(visible: bool) -> bool:
+    """Mostra/nasconde Squeekboard (tastiera su schermo Wayland)."""
+    try:
+        subprocess.run(
+            [
+                "busctl",
+                "--user",
+                "call",
+                "sm.puri.OSK0",
+                "/sm/puri/OSK0",
+                "sm.puri.OSK0",
+                "SetVisible",
+                "b",
+                "true" if visible else "false",
+            ],
+            check=False,
+            capture_output=True,
+            timeout=2,
+        )
+        return True
+    except Exception:
+        return False
+
+
 class QuietHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     """Handler HTTP silenzioso che serve i file della cartella BASE_DIR senza cache."""
 
@@ -64,6 +88,15 @@ class QuietHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         super().end_headers()
+
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path in ("/osk/show", "/osk/hide"):
+            _set_osk_visible(path.endswith("show"))
+            self.send_response(204)
+            self.end_headers()
+            return
+        super().do_GET()
 
 
 def start_local_http_server(directory: Path, port: int) -> http.server.ThreadingHTTPServer:
