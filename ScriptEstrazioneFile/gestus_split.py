@@ -187,8 +187,15 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
 
         crc_errors = 0
         resync_events = 0
+        # Truncated last record at EOF: keep prior data, signal the problem.
+        truncated_tail: str | None = None
 
         stats_offset = None
+
+        def _note_truncated(detail: str) -> None:
+            nonlocal truncated_tail
+            truncated_tail = detail
+            print(f"Warning: truncated file — {detail}", file=sys.stderr)
 
         # ============================================================
         # 5. PARSE SENSOR RECORDS
@@ -207,10 +214,12 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
                     break
 
                 if len(preamble) < 2:
-                    raise GestusFormatError(
-                        f"Unexpected end of file at offset "
-                        f"0x{record_offset:X}: incomplete record preamble."
+                    # ponytail: EOF mid-preamble = coda troncata, non formato marcio a metà file
+                    _note_truncated(
+                        f"incomplete record preamble at offset "
+                        f"0x{record_offset:X}"
                     )
+                    break
 
                 # ----------------------------------------------------
                 # Preamble validation / resynchronisation
@@ -237,10 +246,11 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
                 data_info_raw = f.read(2)
 
                 if len(data_info_raw) != 2:
-                    raise GestusFormatError(
+                    _note_truncated(
                         f"Incomplete Data Info field at "
                         f"offset 0x{record_offset:X}."
                     )
+                    break
 
                 data_info = struct.unpack(">H", data_info_raw)[0]
 
@@ -279,12 +289,13 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
                 payload = f.read(payload_length)
 
                 if len(payload) != payload_length:
-                    raise GestusFormatError(
+                    _note_truncated(
                         f"Incomplete payload at offset "
                         f"0x{record_offset:X}. "
                         f"Expected {payload_length} bytes, "
                         f"received {len(payload)}."
                     )
+                    break
 
                 # ----------------------------------------------------
                 # PAYLOAD CRC
@@ -293,10 +304,11 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
                 crc_raw = f.read(2)
 
                 if len(crc_raw) != 2:
-                    raise GestusFormatError(
+                    _note_truncated(
                         f"Missing payload CRC at offset "
                         f"0x{record_offset:X}."
                     )
+                    break
 
                 stored_crc = struct.unpack(">H", crc_raw)[0]
                 calculated_crc = crc16_ccitt(payload)
@@ -430,6 +442,12 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
                 f"Resync events     : {resync_events}\n"
             )
 
+            if truncated_tail is None:
+                header_out.write("Truncated tail     : no\n")
+            else:
+                header_out.write("Truncated tail     : yes\n")
+                header_out.write(f"Truncation detail  : {truncated_tail}\n")
+
             if stats_offset is not None:
 
                 header_out.write(
@@ -452,6 +470,8 @@ def split_gestus_file(input_file: Path, output_dir: Path | None = None) -> None:
         print(f"IMU payload     : {imu_bytes} bytes")
         print(f"CRC errors      : {crc_errors}")
         print(f"Resync events   : {resync_events}")
+        if truncated_tail is not None:
+            print(f"Truncated tail  : yes — {truncated_tail}")
 
         if stats_offset is not None:
             print(

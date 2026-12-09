@@ -2,8 +2,9 @@
 """Prepara REC_*/upload_staging/ nel contratto pp_sw (senza PPK/base per ora).
 
 - Legge device position dall'header (= segment OpenSim scritto dalla UI)
-- SGS1: {segment}.obs + {segment}.bin (has_gnss true)
-- SGS2: solo {segment}.bin (has_gnss false)
+- SGS1: {segment}.obs + {segment}.bin (has_gnss true; .obs obbligatorio)
+- SGS2: {segment}.bin (has_gnss false); se c'è *_gnss.obs lo stagea lo stesso
+  (serve allo shift tempo IMU←RINEX lato pp_sw, senza far partire RTK)
 - metadata.json con subject, devices, file_list
 - Validazione fail-early (layout 3 o 7, file presenti, niente not-defined)
 
@@ -101,7 +102,8 @@ def collect_devices(session_dir: Path) -> list[dict[str, Any]]:
         imu = pick_one(device_dir, ("*_imu.bin",))
         if imu is None:
             raise SystemExit(f"Manca *_imu.bin in {device_dir}")
-        obs = pick_one(device_dir, ("*_gnss.obs",)) if gnss else None
+        # .obs sempre cercato: obbligatorio per SGS1, opzionale per SGS2 (time shift).
+        obs = pick_one(device_dir, ("*_gnss.obs",))
         if gnss and obs is None:
             raise SystemExit(f"Manca *_gnss.obs per SGS1 {device_id} in {device_dir}")
 
@@ -174,12 +176,6 @@ def validate_staging(staging: Path, metadata: dict[str, Any]) -> None:
             obs_path = staging / f"{seg}.obs"
             if not obs_path.is_file():
                 raise SystemExit(f"Manca {obs_path.name} per has_gnss device {d.get('id')}")
-        else:
-            obs_path = staging / f"{seg}.obs"
-            if obs_path.exists():
-                raise SystemExit(
-                    f"{obs_path.name} presente ma has_gnss=false per {d.get('id')}"
-                )
 
     for name in file_list:
         if not (staging / name).is_file():
@@ -212,15 +208,14 @@ def prepare_staging(
         bin_dst = staging / f"{seg}.bin"
         shutil.copy2(d["bin_src"], bin_dst)
         file_names.append(bin_dst.name)
-        if d["has_gnss"]:
+        if d["obs_src"] is not None:
             obs_dst = staging / f"{seg}.obs"
             shutil.copy2(d["obs_src"], obs_dst)
             file_names.append(obs_dst.name)
-            LOG.info(
-                "%s -> %s.obs + %s.bin (GNSS)", d["id"], seg, seg
-            )
+            kind = "GNSS" if d["has_gnss"] else "IMU+obs time"
+            LOG.info("%s -> %s.obs + %s.bin (%s)", d["id"], seg, seg, kind)
         else:
-            LOG.info("%s -> %s.bin (IMU-only)", d["id"], seg)
+            LOG.info("%s -> %s.bin (IMU-only, no obs)", d["id"], seg)
 
     file_names = sorted(set(file_names))
     if "metadata.json" not in file_names:
