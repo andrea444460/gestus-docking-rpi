@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>RPi Touch Launcher</title>
+    <style>
+      /* CSS 100% Offline & Self-Contained (nessun CDN richiesto su Raspberry Pi) */
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #020617;
+        background-image: radial-gradient(ellipse at top, #1e293b 0%, #020617 65%, #000000 100%);
+        color: #f1f5f9;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      .app-root {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* ================= STATUS BAR ================= */
+      .status-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: rgba(2, 6, 23, 0.8);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        z-index: 20;
+      }
+
+      .status-pills {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: nowrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        height: 48px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: clamp(15px, 2.4vw, 18px);
+        font-weight: 700;
+        color: #cbd5e1;
+        line-height: 1;
+        flex-shrink: 0;
+        box-sizing: border-box;
+      }
+
+      .pill svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+      }
+
+      .pill-temp-ok {
+        color: #6ee7b7;
+      }
+
+      .pill-temp-warn {
+        color: #fbbf24;
+        border-color: rgba(251, 191, 36, 0.45);
+      }
+
+      .pill-temp-crit {
+        color: #f87171;
+        border-color: rgba(239, 68, 68, 0.5);
+        background: rgba(127, 29, 29, 0.35);
+      }
+
+      .pill-net {
+        color: #7dd3fc;
+        cursor: pointer;
+      }
+
+      .pill-net:active {
+        transform: scale(0.96);
+        background: #334155;
+      }
+
+      .pill-usb {
+        color: #e2e8f0;
+      }
+
+      .pill-mono,
+      #net_text,
+      #usb_badge_text,
+      #ble_badge_text,
+      #temp_badge_text {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: clamp(15px, 2.4vw, 18px);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      .dot-green { background: #34d399; }
+      .dot-amber { background: #fbbf24; }
+      .dot-red   { background: #ef4444; }
+
+      .icon-btn-sm {
+        padding: 10px;
+        border-radius: 12px;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #cbd5e1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .icon-btn-sm svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .icon-btn-sm:active {
+        transform: scale(0.94);
+        background: #334155;
+      }
+
+      #fullscreen_btn {
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border-radius: 14px;
+        box-sizing: border-box;
+        flex-shrink: 0;
+      }
+
+      #fullscreen_btn svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      /* ================= MAIN BODY ================= */
+      .main-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 18px 18px 14px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .main-container {
+        width: 100%;
+        max-width: 820px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      /* Hero Clock Widget */
+      .hero-card {
+        width: 100%;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 18px 20px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .hero-clock {
+        font-size: 40px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+
+      .hero-date {
+        font-size: 14px;
+        font-weight: 500;
+        color: #7dd3fc;
+        margin-top: 6px;
+        text-transform: capitalize;
+      }
+
+      .hero-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+      }
+
+      .hero-tag {
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(14, 165, 233, 0.2);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .hero-ip {
+        font-size: 22px;
+        font-weight: 700;
+        color: #e2e8f0;
+        margin-top: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.02em;
+      }
+
+      /* Edit Banner */
+      .edit-banner {
+        width: 100%;
+        border-radius: 16px;
+        background: rgba(245, 158, 11, 0.16);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fde68a;
+      }
+
+      .edit-done-btn {
+        flex-shrink: 0;
+        padding: 7px 14px;
+        border-radius: 10px;
+        border: none;
+        background: #f59e0b;
+        color: #020617;
+        font-weight: 800;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      /* ================= APP GRID ================= */
+      .app-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 14px;
+        justify-items: center;
+      }
+
+      @media (min-width: 520px) {
+        .app-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 760px) {
+        .app-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+
+      .app-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        max-width: 190px;
+      }
+
+      .app-icon-btn {
+        position: relative;
+        width: 156px;
+        height: 156px;
+        border-radius: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+        transition: transform 0.12s ease;
+      }
+
+      .app-icon-btn svg {
+        width: 68px;
+        height: 68px;
+      }
+
+      .app-icon-btn:active {
+        transform: scale(0.91);
+      }
+
+      .app-icon-btn.editing {
+        outline: 2px solid #fbbf24;
+        outline-offset: 3px;
+      }
+
+      .app-del-btn {
+        position: absolute;
+        top: -6px;
+        right: 4px;
+        z-index: 10;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #dc2626;
+        border: 2px solid #020617;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .app-label {
+        font-size: 18px;
+        font-weight: 700;
+        color: #e2e8f0;
+        text-align: center;
+        line-height: 1.25;
+        word-break: break-word;
+      }
+
+      /* Color Gradients */
+      .grad-blue    { background: linear-gradient(135deg, #3b82f6, #22d3ee); }
+      .grad-indigo  { background: linear-gradient(135deg, #6366f1, #a855f7); }
+      .grad-emerald { background: linear-gradient(135deg, #10b981, #2dd4bf); }
+      .grad-amber   { background: linear-gradient(135deg, #f59e0b, #f97316); }
+      .grad-rose    { background: linear-gradient(135deg, #f43f5e, #ec4899); }
+      .grad-slate   { background: linear-gradient(135deg, #475569, #1e293b); }
+
+      /* ================= BOTTOM DOCK ================= */
+      .dock-wrap {
+        flex-shrink: 0;
+        width: 100%;
+        padding: 10px 16px 18px 16px;
+        display: flex;
+        justify-content: center;
+        z-index: 20;
+      }
+
+      .dock-nav {
+        width: 100%;
+        max-width: 360px;
+        border-radius: 30px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 14px 16px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .dock-btn {
+        background: transparent;
+        border: none;
+        border-radius: 20px;
+        padding: 10px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        color: #e2e8f0;
+      }
+
+      .dock-btn:active {
+        transform: scale(0.94);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .dock-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 22px;
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .dock-icon svg {
+        width: 38px;
+        height: 38px;
+      }
+
+      .dock-icon-gestus {
+        background: linear-gradient(135deg, #3b82f6, #22d3ee);
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 34px;
+        border: none;
+      }
+
+      .dock-icon-edit-on {
+        background: #f59e0b;
+        color: #020617;
+        border-color: #fcd34d;
+      }
+
+      .dock-label {
+        font-size: 15px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+
+      /* ================= OVERLAYS & MODALS ================= */
+      .viewer-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: #020617;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .viewer-bar {
+        flex-shrink: 0;
+        height: 54px;
+        padding: 0 12px;
+        background: #0f172a;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .viewer-iframe {
+        flex: 1;
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: #020617;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        background: rgba(0, 0, 0, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 440px;
+        max-height: 90vh;
+        overflow-y: auto;
+        border-radius: 24px;
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 20px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 6px;
+      }
+
+      .text-input, .select-input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #020617;
+        border: 1px solid #334155;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 500;
+        user-select: text;
+      }
+
+      .picker-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+      }
+
+      .icon-pick-btn {
+        padding: 10px;
+        border-radius: 12px;
+        background: #020617;
+        border: 1px solid #1e293b;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .icon-pick-btn.selected {
+        background: #2563eb;
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+
+      .color-pick-btn {
+        height: 38px;
+        border-radius: 12px;
+        border: 2px solid transparent;
+        opacity: 0.72;
+        cursor: pointer;
+      }
+
+      .color-pick-btn.selected {
+        border-color: #ffffff;
+        opacity: 1;
+        transform: scale(1.05);
+      }
+
+      .btn-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 13px 14px;
+        border-radius: 14px;
+        border: none;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .btn:active { transform: scale(0.96); }
+      .btn-primary { background: #2563eb; }
+      .btn-muted   { background: #1e293b; color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.1); }
+      .btn-danger  { background: #dc2626; }
+      .btn-sky     { background: rgba(2, 132, 199, 0.25); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
+      .btn-amber   { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; }
+      .btn-red-soft{ background: rgba(220, 38, 38, 0.25); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+
+      .info-list {
+        border-radius: 16px;
+        background: #020617;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 11px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        font-size: 13px;
+      }
+
+      .info-row:last-child { border-bottom: none; }
+
+      .term-pre {
+        margin: 0;
+        min-height: 180px;
+        max-height: 48vh;
+        overflow-y: auto;
+        border-radius: 16px;
+        background: #000000;
+        border: 1px solid #1e293b;
+        padding: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #6ee7b7;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+      }
+
+      .term-pre.err { color: #fda4af; }
+
+      .term-progress {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .term-progress-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #e2e8f0;
+      }
+
+      .term-progress-track {
+        height: 12px;
+        border-radius: 999px;
+        background: #020617;
+        border: 1px solid #334155;
+        overflow: hidden;
+      }
+
+      .term-progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #22d3ee);
+        transition: width 0.25s ease;
+      }
+
+      /* Toast */
+      .toast-box {
+        position: fixed;
+        top: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 90%;
+        max-width: 360px;
+      }
+
+      .toast-item {
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.96);
+        border-left: 4px solid #38bdf8;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: center;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      }
+
+      .toast-item.ok  { border-left-color: #10b981; }
+      .toast-item.err { border-left-color: #ef4444; }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-root">
+      <!-- ================= STATUS BAR ================= -->
+      <header class="status-bar">
+        <div class="status-pills">
+          <div id="temp_badge" class="pill pill-temp hidden">
+            <span id="temp_badge_text">-- °C</span>
+          </div>
+
+          <div id="ble_badge" class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+            </svg>
+            <span id="ble_badge_text">BLE</span>
+          </div>
+
+          <div id="usb_badge" class="pill pill-usb" title="Chiavette USB">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10" cy="7" r="1.4"/>
+              <circle cx="16" cy="17" r="1.4"/>
+              <path d="M10 8.5v5a3 3 0 0 0 3 0"/>
+              <path d="M13 14l3 2"/>
+              <path d="M10 7V3h3.5"/>
+            </svg>
+            <span id="usb_badge_text">USB 0</span>
+          </div>
+
+          <div id="net_badge" class="pill pill-net" title="Rete">
+            <span id="net_dot" class="dot dot-green"></span>
+            <span id="net_text" class="pill-mono">—</span>
+          </div>
+        </div>
+
+        <button id="fullscreen_btn" type="button" class="icon-btn-sm" title="Schermo intero">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- ================= MAIN BODY ================= -->
+      <main class="main-scroll">
+        <div class="main-container">
+          <!-- Hero Clock Widget -->
+          <section class="hero-card">
+            <div>
+              <div id="hero_clock" class="hero-clock">--:--</div>
+              <div id="hero_date" class="hero-date">Caricamento...</div>
+            </div>
+            <div class="hero-right">
+              <span class="hero-tag">RPi Console</span>
+              <span id="hero_ip_pill" class="hero-ip">Modalità Browser</span>
+            </div>
+          </section>
+
+          <!-- Edit Mode Banner -->
+          <div id="edit_mode_banner" class="edit-banner hidden">
+            <span>Tocca un'icona per modificarla o la X per rimuoverla.</span>
+            <button id="exit_edit_btn" type="button" class="edit-done-btn">Fine</button>
+          </div>
+
+          <!-- App Grid -->
+          <section aria-label="Applicazioni e Script">
+            <div id="app_grid" class="app-grid"></div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- ================= DOCK INFERIORE ================= -->
+      <footer class="dock-wrap">
+        <nav class="dock-nav">
+          <button id="dock_gestus_btn" type="button" class="dock-btn">
+            <span class="dock-icon dock-icon-gestus">G</span>
+            <span class="dock-label">Gestus</span>
+          </button>
+
+          <button id="dock_settings_btn" type="button" class="dock-btn">
+            <span class="dock-icon" style="color:#fb7185;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>
+              </svg>
+            </span>
+            <span class="dock-label">Sistema</span>
+          </button>
+        </nav>
+      </footer>
+    </div>
+
+    <!-- ================= APP VIEWER OVERLAY ================= -->
+    <div id="app_viewer" class="viewer-overlay hidden">
+      <div class="viewer-bar">
+        <button id="viewer_home_btn" type="button" class="btn btn-primary" style="padding:8px 14px; font-size:13px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Home</span>
+        </button>
+        <span id="viewer_title" style="font-size:14px; font-weight:700; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Applicazione</span>
+        <button id="viewer_reload_btn" type="button" class="icon-btn-sm" title="Ricarica" style="padding:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+      </div>
+      <iframe id="viewer_iframe" class="viewer-iframe" allow="bluetooth; fullscreen"></iframe>
+    </div>
+
+    <!-- ================= MODALE TERMINALE SCRIPT ================= -->
+    <div id="terminal_modal" class="modal-backdrop hidden">
+      <div class="modal-card" style="max-width:500px;">
+        <div class="modal-header">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span id="term_status_dot" class="dot dot-amber"></span>
+            <h2 id="term_title" class="modal-title">Esecuzione script...</h2>
+          </div>
+          <span id="term_meta" style="font-size:12px; color:#94a3b8; font-family:monospace;"></span>
+        </div>
+        <div id="term_progress_wrap" class="term-progress hidden">
+          <div id="term_progress_label" class="term-progress-label">0%</div>
+          <div class="term-progress-track">
+            <div id="term_progress_fill" class="term-progress-fill"></div>
+          </div>
+        </div>
+        <pre id="term_output" class="term-pre">Avvio comando...</pre>
+        <button id="term_close_btn" type="button" class="btn btn-primary" style="width:100%;">Chiudi</button>
+      </div>
+    </div>
+
+    <!-- ================= MODALE AGGIUNGI / MODIFICA ================= -->
+    <div id="app_modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="app_modal_title" class="modal-title">Aggiungi App o Script</h2>
+          <button id="app_modal_close" type="button" class="icon-btn-sm">✕</button>
+        </div>
+
+        <form id="app_form" style="display:flex; flex-direction:column; gap:12px;">
+          <input type="hidden" id="app_edit_id" value="" />
+
+          <div>
+            <label for="app_name_input" class="field-label">Nome Icona</label>
+            <input id="app_name_input" type="text" required maxlength="22" placeholder="es. Backup Dati" class="text-input" />
+          </div>
+
+          <div>
+            <label for="app_kind_select" class="field-label">Tipo di lancio</label>
+            <select id="app_kind_select" class="select-input">
+              <option value="script">Script Linux / Python (via PyWebView)</option>
+              <option value="ble_web">Web App Bluetooth (apre Chromium Kiosk)</option>
+              <option value="web">Web App / Pagina (apre dentro il Launcher)</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="app_target_label" for="app_target_input" class="field-label">Script o Comando</label>
+            <input id="app_target_input" type="text" required placeholder="es. info_rpi.sh oppure /home/pi/mio_script.py" class="text-input" />
+          </div>
+
+          <div>
+            <span class="field-label">Icona</span>
+            <div id="icon_picker" class="picker-grid"></div>
+          </div>
+
+          <div>
+            <span class="field-label">Colore</span>
+            <div id="color_picker" class="picker-grid"></div>
+          </div>
+
+          <div class="btn-grid-2" style="margin-top:6px;">
+            <button id="app_modal_cancel" type="button" class="btn btn-muted">Annulla</button>
+            <button type="submit" class="btn btn-primary">Salva</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= MODALE SISTEMA ================= -->
+    <div id="settings_modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">Controlli Raspberry Pi</h2>
+          <button id="settings_close_btn" type="button" class="icon-btn-sm">✕</button>
+        </div>
+
+        <div class="info-list">
+          <div class="info-row"><span style="color:#94a3b8;">Host / Rete</span><span id="sys_host_ip" style="font-weight:700; color:#7dd3fc; font-family:monospace; text-align:right; white-space:pre-line;">--</span></div>
+          <div class="info-row"><span style="color:#94a3b8;">Temperatura CPU</span><span id="sys_temp" style="font-weight:700; color:#fcd34d;">--</span></div>
+          <div class="info-row"><span style="color:#94a3b8;">Servizio Bluetooth</span><span id="sys_bt" style="font-weight:700; color:#34d399;">--</span></div>
+        </div>
+
+        <div class="btn-grid-2">
+          <button id="btn_restart_bt" type="button" class="btn btn-sky">Riavvia Bluetooth</button>
+          <button id="btn_exit_launcher" type="button" class="btn btn-muted">Chiudi Launcher</button>
+          <button id="btn_reboot_pi" type="button" class="btn btn-amber">Riavvia RPi</button>
+          <button id="btn_shutdown_pi" type="button" class="btn btn-red-soft">Spegni RPi</button>
+        </div>
+
+        <div class="btn-grid-2">
+          <button id="reload_launcher_btn" type="button" class="btn btn-muted" style="font-size:12px;">Ricarica UI</button>
+          <button id="reset_apps_btn" type="button" class="btn btn-muted" style="font-size:12px; color:#fda4af;">Ripristina Icone</button>
+        </div>
+
+        <button id="settings_done_btn" type="button" class="btn btn-primary" style="width:100%;">Chiudi</button>
+      </div>
+    </div>
+
+    <!-- ================= MODALE DATA EXPORT ================= -->
+    <div id="date_modal" class="modal-backdrop hidden" style="z-index:55;">
+      <div class="modal-card" style="max-width:360px;">
+        <h3 class="modal-title">Giorno da estrarre</h3>
+        <p style="margin:0; font-size:14px; color:#cbd5e1; line-height:1.45;">Solo le registrazioni di questa data vengono copiate dalle chiavette.</p>
+        <input id="export_date_input" type="date" class="text-input" required />
+        <div class="btn-grid-2">
+          <button id="date_cancel_btn" type="button" class="btn btn-muted">Annulla</button>
+          <button id="date_ok_btn" type="button" class="btn btn-primary">Estrai</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODALE CONFERMA ================= -->
+    <div id="confirm_modal" class="modal-backdrop hidden" style="z-index:55;">
+      <div class="modal-card" style="max-width:360px; text-align:center;">
+        <h3 id="confirm_title" class="modal-title">Conferma</h3>
+        <p id="confirm_msg" style="margin:0; font-size:14px; color:#cbd5e1; line-height:1.45;">Sei sicuro?</p>
+        <div class="btn-grid-2">
+          <button id="confirm_cancel_btn" type="button" class="btn btn-muted">Annulla</button>
+          <button id="confirm_ok_btn" type="button" class="btn btn-danger">Conferma</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TOAST ================= -->
+    <div id="toast_box" class="toast-box"></div>
+
+    <script>
+      const STORAGE_APPS_KEY = 'rpi_pywebview_launcher_apps_v2';
+
+      const COLOR_PRESETS = [
+        { id: 'blue',    cls: 'grad-blue' },
+        { id: 'indigo',  cls: 'grad-indigo' },
+        { id: 'emerald', cls: 'grad-emerald' },
+        { id: 'amber',   cls: 'grad-amber' },
+        { id: 'rose',    cls: 'grad-rose' },
+        { id: 'slate',   cls: 'grad-slate' }
+      ];
+
+      const ICON_PRESETS = [
+        { id: 'gestus',    svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>' },
+        { id: 'grid',      svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>' },
+        { id: 'terminal',  svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' },
+        { id: 'bluetooth', svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>' },
+        { id: 'cpu',       svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>' },
+        { id: 'activity',  svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' },
+        { id: 'folder',    svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>' },
+        { id: 'globe',     svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' },
+        { id: 'camera',    svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' },
+        { id: 'sliders',   svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>' },
+        { id: 'info',      svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' },
+        { id: 'star',      svg: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' }
+      ];
+
+      // Operative in alto, manutenzione sotto.
+      const DEFAULT_APPS = [
+        { id: 'app-export-gnss', name: 'Export GNSS',  kind: 'script',  target: 'python3 /home/admin/Desktop/ScriptEstrazioneFile/extract_sensors.py --output-dir /home/admin/gnss-sessions --log-file /home/admin/gnss-sessions/extract.log --brief', icon: 'folder', color: 'emerald', asksDate: true },
+        { id: 'app-mount-usb',   name: 'Monta USB',   kind: 'script',  target: 'mount_usb_by_path.sh', icon: 'folder', color: 'amber', asksDate: false },
+        { id: 'app-gestus-rpi',  name: 'Gestus Touch', kind: 'ble_web', target: 'gestus_rpi.html', icon: 'gestus', color: 'blue' },
+        { id: 'app-info-script', name: 'Stato RPi',    kind: 'script',  target: 'info_rpi.sh',      icon: 'terminal', color: 'slate' },
+        { id: 'app-restart-bt',  name: 'Reset BLE',    kind: 'script',  target: 'sudo systemctl restart bluetooth && echo "Bluetooth riavviato!"', icon: 'bluetooth', color: 'rose' }
+      ];
+      const APP_ORDER = DEFAULT_APPS.map((app) => app.id);
+      const REMOVED_APP_IDS = new Set(['app-gestus-pc', 'app-script-py']);
+      let lastNetDetail = '';
+
+      let apps = [];
+      let isEditMode = false;
+      let selectedIcon = 'cpu';
+      let selectedColor = 'emerald';
+      let confirmCallback = null;
+      let dateResolver = null;
+      const EXPORT_TIMEOUT_SEC = 7200;
+
+      function getPyApi() {
+        return (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+      }
+
+      function showToast(text, type = 'info') {
+        const box = document.getElementById('toast_box');
+        const item = document.createElement('div');
+        item.className = 'toast-item ' + (type === 'ok' ? 'ok' : (type === 'err' ? 'err' : ''));
+        item.innerText = text;
+        box.appendChild(item);
+        setTimeout(() => item.remove(), 3200);
+      }
+
+      function updateClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const timeStr = hh + ':' + mm;
+
+        document.getElementById('hero_clock').innerText = timeStr;
+
+        const options = { weekday: 'long', day: 'numeric', month: 'long' };
+        document.getElementById('hero_date').innerText = d.toLocaleDateString('it-IT', options);
+      }
+
+      function sortAppsByUse(list) {
+        const rank = new Map(APP_ORDER.map((id, i) => [id, i]));
+        return list.slice().sort((a, b) => {
+          const ia = rank.has(a.id) ? rank.get(a.id) : 1000;
+          const ib = rank.has(b.id) ? rank.get(b.id) : 1000;
+          return ia - ib;
+        });
+      }
+
+      function loadApps() {
+        try {
+          const raw = localStorage.getItem(STORAGE_APPS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const cleaned = parsed.filter(app => !REMOVED_APP_IDS.has(app.id));
+              DEFAULT_APPS.forEach((def) => {
+                if (!cleaned.some(app => app.id === def.id)) {
+                  cleaned.push(JSON.parse(JSON.stringify(def)));
+                }
+              });
+              apps = sortAppsByUse(cleaned);
+              saveApps();
+              return;
+            }
+          }
+        } catch (e) {}
+        apps = JSON.parse(JSON.stringify(DEFAULT_APPS));
+      }
+
+      function saveApps() {
+        try {
+          localStorage.setItem(STORAGE_APPS_KEY, JSON.stringify(apps));
+        } catch (e) {}
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('app_grid');
+        grid.innerHTML = '';
+
+        apps.forEach((app) => {
+          const item = document.createElement('div');
+          item.className = 'app-item';
+          item.dataset.appId = app.id;
+
+          const colorObj = COLOR_PRESETS.find(c => c.id === app.color) || COLOR_PRESETS[0];
+          const iconObj = ICON_PRESETS.find(i => i.id === app.icon) || ICON_PRESETS[0];
+
+          item.innerHTML = `
+            ${isEditMode ? `<button type="button" class="app-del-btn" data-del-id="${app.id}">✕</button>` : ''}
+            <button type="button" class="app-icon-btn ${colorObj.cls} ${isEditMode ? 'editing' : ''}" data-run-id="${app.id}">
+              ${iconObj.svg}
+            </button>
+            <span class="app-label">${app.name}</span>
+          `;
+          grid.appendChild(item);
+        });
+      }
+
+      async function runApp(appId) {
+        const app = apps.find(a => a.id === appId);
+        if (!app) return;
+
+        if (isEditMode) {
+          openAppModal(app);
+          return;
+        }
+
+        const api = getPyApi();
+
+        if (app.kind === 'script') {
+          let command = app.target;
+          let timeoutSec = 30;
+          if (app.asksDate || (command && command.indexOf('extract_sensors.py') !== -1)) {
+            const day = await askExportDate();
+            if (!day) return;
+            command = command + ' --date ' + day;
+            if (command.indexOf('--brief') === -1) command += ' --brief';
+            timeoutSec = EXPORT_TIMEOUT_SEC;
+          }
+          const live = command.indexOf('extract_sensors.py') !== -1;
+          showTerminal(app.name, live ? 'Lettura chiavette...' : 'Avvio script...', live);
+          if (api) {
+            try {
+              await runScriptLive(api, command, timeoutSec);
+            } catch (err) {
+              setTerminalOutput('Errore chiamata Python: ' + err.message, true);
+            }
+          } else {
+            setTerminalOutput(
+              '[Simulazione Browser]\nPyWebView non attivo.\nScript: ' + command + '\n\nAvvia con: python rpi_launcher.py sul Raspberry Pi.',
+              false
+            );
+          }
+          return;
+        }
+
+        if (app.kind === 'ble_web') {
+          if (api) {
+            showToast('Apertura Chromium Kiosk...', 'info');
+            const res = await api.launch_ble_app(app.target);
+            if (!res.ok) {
+              showToast('Errore avvio Chromium: ' + res.error, 'err');
+            }
+          } else {
+            openViewer(app.name, app.target);
+          }
+          return;
+        }
+
+        // Web App standard
+        openViewer(app.name, app.target);
+      }
+
+      function openViewer(title, url) {
+        document.getElementById('viewer_title').innerText = title;
+        const iframe = document.getElementById('viewer_iframe');
+        iframe.src = url;
+        document.getElementById('app_viewer').classList.remove('hidden');
+      }
+
+      function closeViewer() {
+        const iframe = document.getElementById('viewer_iframe');
+        iframe.src = 'about:blank';
+        document.getElementById('app_viewer').classList.add('hidden');
+      }
+
+      function showTerminal(title, initialMsg, withProgress = false) {
+        document.getElementById('term_title').innerText = title;
+        document.getElementById('term_status_dot').className = 'dot dot-amber';
+        document.getElementById('term_meta').innerText = 'in esecuzione...';
+        const out = document.getElementById('term_output');
+        out.className = 'term-pre';
+        out.innerText = initialMsg;
+        const bar = document.getElementById('term_progress_wrap');
+        bar.classList.toggle('hidden', !withProgress);
+        if (withProgress) setProgress(0, 1, 'Lettura chiavette');
+        document.getElementById('terminal_modal').classList.remove('hidden');
+      }
+
+      function setProgress(done, total, label) {
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        document.getElementById('term_progress_fill').style.width = pct + '%';
+        document.getElementById('term_progress_label').innerText = pct + '%  ' + (label || '');
+      }
+
+      function appendTerm(line) {
+        const out = document.getElementById('term_output');
+        const current = out.innerText;
+        if (!current || current === 'Lettura chiavette...' || current === 'Avvio script...') {
+          out.innerText = line;
+        } else {
+          out.innerText = current + '\n' + line;
+        }
+        out.scrollTop = out.scrollHeight;
+      }
+
+      async function runScriptLive(api, command, timeoutSec) {
+        if (typeof api.start_script !== 'function') {
+          const res = await api.run_script(command, timeoutSec);
+          const text = [res.stdout, res.stderr].filter(Boolean).join('\n');
+          setTerminalOutput(text || (res.ok ? '(Completato senza output a console)' : 'Comando terminato con errore'), !res.ok, (res.elapsed || '') + 's');
+          return;
+        }
+        const started = await api.start_script(command, timeoutSec);
+        if (!started.ok) {
+          setTerminalOutput(started.stderr || 'Avvio non riuscito', true);
+          return;
+        }
+        let cursor = 0;
+        while (true) {
+          const res = await api.poll_script(cursor);
+          cursor = typeof res.next === 'number' ? res.next : cursor;
+          (res.lines || []).forEach((line) => {
+            const match = /^PROGRESS (\d+)\/(\d+) ?(.*)$/.exec(line);
+            if (match) {
+              setProgress(Number(match[1]), Number(match[2]), match[3]);
+              if (match[3]) appendTerm(match[3]);
+            } else if (line.trim()) {
+              appendTerm(line);
+            }
+          });
+          if (res.done) {
+            const dot = document.getElementById('term_status_dot');
+            const ok = res.returncode === 0;
+            dot.className = 'dot ' + (ok ? 'dot-green' : 'dot-red');
+            document.getElementById('term_meta').innerText = (res.elapsed || '') + 's';
+            if (!ok) document.getElementById('term_output').classList.add('err');
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 400));
+        }
+      }
+
+      function setTerminalOutput(text, isError = false, meta = '') {
+        const out = document.getElementById('term_output');
+        out.innerText = text;
+        out.className = 'term-pre ' + (isError ? 'err' : '');
+        document.getElementById('term_status_dot').className = 'dot ' + (isError ? 'dot-red' : 'dot-green');
+        if (meta) {
+          document.getElementById('term_meta').innerText = meta;
+        }
+      }
+
+      function closeTerminal() {
+        document.getElementById('terminal_modal').classList.add('hidden');
+      }
+
+      function askExportDate() {
+        return new Promise((resolve) => {
+          dateResolver = resolve;
+          const input = document.getElementById('export_date_input');
+          const now = new Date();
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const day = String(now.getDate()).padStart(2, '0');
+          input.value = now.getFullYear() + '-' + month + '-' + day;
+          document.getElementById('date_modal').classList.remove('hidden');
+        });
+      }
+
+      function closeExportDate(value) {
+        document.getElementById('date_modal').classList.add('hidden');
+        if (dateResolver) {
+          const resolve = dateResolver;
+          dateResolver = null;
+          resolve(value || null);
+        }
+      }
+
+      function openAppModal(appToEdit = null) {
+        const isEditing = !!appToEdit;
+        document.getElementById('app_modal_title').innerText = isEditing ? 'Modifica Icona' : 'Aggiungi App o Script';
+        document.getElementById('app_edit_id').value = isEditing ? appToEdit.id : '';
+        document.getElementById('app_name_input').value = isEditing ? appToEdit.name : '';
+        document.getElementById('app_kind_select').value = isEditing ? appToEdit.kind : 'script';
+        document.getElementById('app_target_input').value = isEditing ? appToEdit.target : '';
+
+        selectedIcon = isEditing ? appToEdit.icon : 'cpu';
+        selectedColor = isEditing ? appToEdit.color : 'emerald';
+
+        updatePickersUI();
+        updateTargetLabel();
+        document.getElementById('app_modal').classList.remove('hidden');
+      }
+
+      function closeAppModal() {
+        document.getElementById('app_modal').classList.add('hidden');
+      }
+
+      function updateTargetLabel() {
+        const kind = document.getElementById('app_kind_select').value;
+        const lbl = document.getElementById('app_target_label');
+        const inp = document.getElementById('app_target_input');
+        if (kind === 'script') {
+          lbl.innerText = 'Nome Script Python (.py) o Bash (.sh)';
+          inp.placeholder = 'es. demo_script.py oppure /percorso/script.py';
+        } else if (kind === 'ble_web') {
+          lbl.innerText = 'Pagina HTML per Chromium (Web Bluetooth)';
+          inp.placeholder = 'es. gestus_rpi.html';
+        } else {
+          lbl.innerText = 'Indirizzo Web o File HTML';
+          inp.placeholder = 'es. https://google.it o pagina.html';
+        }
+      }
+
+      function updatePickersUI() {
+        const iconCont = document.getElementById('icon_picker');
+        iconCont.innerHTML = '';
+        ICON_PRESETS.forEach(i => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'icon-pick-btn ' + (i.id === selectedIcon ? 'selected' : '');
+          btn.innerHTML = i.svg;
+          btn.onclick = () => {
+            selectedIcon = i.id;
+            updatePickersUI();
+          };
+          iconCont.appendChild(btn);
+        });
+
+        const colorCont = document.getElementById('color_picker');
+        colorCont.innerHTML = '';
+        COLOR_PRESETS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `color-pick-btn ${c.cls} ${c.id === selectedColor ? 'selected' : ''}`;
+          btn.onclick = () => {
+            selectedColor = c.id;
+            updatePickersUI();
+          };
+          colorCont.appendChild(btn);
+        });
+      }
+
+      function showConfirm(title, msg, onOk) {
+        document.getElementById('confirm_title').innerText = title;
+        document.getElementById('confirm_msg').innerText = msg;
+        confirmCallback = onOk;
+        document.getElementById('confirm_modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        document.getElementById('confirm_modal').classList.add('hidden');
+      }
+
+      function applyTempSeverity(tempStr) {
+        const badge = document.getElementById('temp_badge');
+        badge.classList.remove('pill-temp-ok', 'pill-temp-warn', 'pill-temp-crit', 'pill-temp');
+        const value = parseFloat(String(tempStr).replace(',', '.'));
+        if (Number.isNaN(value)) {
+          badge.classList.add('pill-temp-ok');
+          return;
+        }
+        if (value > 80) badge.classList.add('pill-temp-crit');
+        else if (value >= 70) badge.classList.add('pill-temp-warn');
+        else badge.classList.add('pill-temp-ok');
+      }
+
+      function updateNetUsbBar(info) {
+        const eth = info.eth_ip || '';
+        const wifi = info.wifi_ip || '';
+        const usbCount = typeof info.usb_count === 'number' ? info.usb_count : 0;
+        const netText = document.getElementById('net_text');
+        const netDot = document.getElementById('net_dot');
+        const netBadge = document.getElementById('net_badge');
+
+        if (eth || wifi) {
+          netText.innerText = eth && wifi ? 'ETH+WiFi' : (eth ? 'ETH' : 'Wi‑Fi');
+          netDot.className = 'dot dot-green';
+          const detail = [
+            eth ? ('Ethernet: ' + eth) : null,
+            wifi ? ('Wi‑Fi: ' + wifi) : null
+          ].filter(Boolean).join('\n');
+          lastNetDetail = detail;
+          netBadge.title = detail + '\n(tocca per dettagli)';
+        } else if (info.ip) {
+          netText.innerText = 'LAN';
+          netDot.className = 'dot dot-green';
+          lastNetDetail = 'IP: ' + info.ip;
+          netBadge.title = lastNetDetail + '\n(tocca per dettagli)';
+        } else {
+          netText.innerText = 'Offline';
+          netDot.className = 'dot dot-red';
+          lastNetDetail = 'Nessuna connessione di rete';
+          netBadge.title = lastNetDetail;
+        }
+
+        document.getElementById('usb_badge_text').innerText = 'USB ' + usbCount;
+      }
+
+      async function refreshSystemStats() {
+        const api = getPyApi();
+        if (!api) {
+          document.getElementById('hero_ip_pill').innerText = 'Browser';
+          document.getElementById('net_text').innerText = 'LAN';
+          document.getElementById('net_dot').className = 'dot dot-amber';
+          lastNetDetail = 'PyWebView non attivo';
+          return;
+        }
+
+        try {
+          const info = await api.get_system_info();
+          if (info.ok) {
+            document.getElementById('hero_ip_pill').innerText = info.ip;
+            const eth = info.eth_ip || '—';
+            const wifi = info.wifi_ip || '—';
+            document.getElementById('sys_host_ip').innerText =
+              info.hostname + '\nETH ' + eth + ' · Wi‑Fi ' + wifi;
+            document.getElementById('sys_temp').innerText = info.cpu_temp;
+            document.getElementById('sys_bt').innerText = info.bluetooth;
+            updateNetUsbBar(info);
+
+            if (info.cpu_temp !== 'N/D') {
+              const tb = document.getElementById('temp_badge');
+              tb.classList.remove('hidden');
+              document.getElementById('temp_badge_text').innerText = info.cpu_temp;
+              applyTempSeverity(info.cpu_temp);
+            }
+          }
+        } catch (e) {}
+      }
+
+      // Event Listeners
+      document.addEventListener('DOMContentLoaded', () => {
+        loadApps();
+        renderGrid();
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        setTimeout(refreshSystemStats, 400);
+        // USB e rete in status bar: ogni 3s (lsblk/ip sono leggeri).
+        setInterval(refreshSystemStats, 3000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) refreshSystemStats();
+        });
+        document.getElementById('net_badge').addEventListener('click', () => {
+          showToast(lastNetDetail || 'Nessun dettaglio rete', lastNetDetail ? 'info' : 'err');
+        });
+
+        // Click icone griglia
+        document.getElementById('app_grid').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.app-del-btn');
+          if (delBtn) {
+            const delId = delBtn.dataset.delId;
+            apps = apps.filter(a => a.id !== delId);
+            saveApps();
+            renderGrid();
+            showToast('Icona rimossa', 'info');
+            return;
+          }
+
+          const runBtn = e.target.closest('.app-icon-btn');
+          if (runBtn) {
+            runApp(runBtn.dataset.runId);
+          }
+        });
+
+        // Dock buttons
+        document.getElementById('dock_gestus_btn').addEventListener('click', () => {
+          runApp('app-gestus-rpi');
+        });
+
+        document.getElementById('dock_settings_btn').addEventListener('click', () => {
+          refreshSystemStats();
+          document.getElementById('settings_modal').classList.remove('hidden');
+        });
+
+        // Modale App form
+        document.getElementById('app_kind_select').addEventListener('change', updateTargetLabel);
+        document.getElementById('app_modal_close').addEventListener('click', closeAppModal);
+        document.getElementById('app_modal_cancel').addEventListener('click', closeAppModal);
+
+        document.getElementById('app_form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('app_edit_id').value;
+          const name = document.getElementById('app_name_input').value.trim();
+          const kind = document.getElementById('app_kind_select').value;
+          const target = document.getElementById('app_target_input').value.trim();
+
+          if (editId) {
+            const idx = apps.findIndex(a => a.id === editId);
+            if (idx !== -1) {
+              apps[idx] = { id: editId, name, kind, target, icon: selectedIcon, color: selectedColor };
+            }
+          } else {
+            const newId = 'app-custom-' + Date.now();
+            apps.push({ id: newId, name, kind, target, icon: selectedIcon, color: selectedColor });
+          }
+
+          saveApps();
+          renderGrid();
+          closeAppModal();
+          showToast(editId ? 'Icona aggiornata!' : 'Nuova icona creata!', 'ok');
+        });
+
+        // Viewer buttons
+        document.getElementById('viewer_home_btn').addEventListener('click', closeViewer);
+        document.getElementById('viewer_reload_btn').addEventListener('click', () => {
+          const iframe = document.getElementById('viewer_iframe');
+          iframe.src = iframe.src;
+        });
+
+        // Terminal button
+        document.getElementById('term_close_btn').addEventListener('click', closeTerminal);
+
+        // Settings actions
+        document.getElementById('settings_close_btn').addEventListener('click', () => {
+          document.getElementById('settings_modal').classList.add('hidden');
+        });
+        document.getElementById('settings_done_btn').addEventListener('click', () => {
+          document.getElementById('settings_modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn_restart_bt').addEventListener('click', async () => {
+          const api = getPyApi();
+          if (api) {
+            showToast('Riavvio servizio bluetooth...', 'info');
+            const res = await api.system_action('restart_bluetooth');
+            showToast(res.ok ? 'Bluetooth riavviato!' : 'Errore riavvio Bluetooth', res.ok ? 'ok' : 'err');
+          } else {
+            showToast('Azione disponibile solo con PyWebView attivo', 'err');
+          }
+        });
+
+        document.getElementById('btn_exit_launcher').addEventListener('click', () => {
+          showConfirm('Chiudere il launcher?', 'Tornerai alla riga di comando o al desktop del Raspberry.', () => {
+            const api = getPyApi();
+            if (api) api.system_action('exit_launcher');
+            else window.close();
+          });
+        });
+
+        document.getElementById('btn_reboot_pi').addEventListener('click', () => {
+          showConfirm('Riavviare il Raspberry Pi?', 'Il sistema si riavvierà immediatamente.', () => {
+            const api = getPyApi();
+            if (api) api.system_action('reboot');
+          });
+        });
+
+        document.getElementById('btn_shutdown_pi').addEventListener('click', () => {
+          showConfirm('Spegnere il Raspberry Pi?', 'Il sistema verrà arrestato in modo sicuro.', () => {
+            const api = getPyApi();
+            if (api) api.system_action('shutdown');
+          });
+        });
+
+        document.getElementById('reload_launcher_btn').addEventListener('click', () => {
+          window.location.reload();
+        });
+
+        document.getElementById('reset_apps_btn').addEventListener('click', () => {
+          showConfirm('Ripristinare le icone?', 'Tutte le icone personalizzate verranno eliminate.', () => {
+            localStorage.removeItem(STORAGE_APPS_KEY);
+            loadApps();
+            renderGrid();
+            showToast('Icone ripristinate', 'ok');
+          });
+        });
+
+        // Fullscreen toggle
+        document.getElementById('fullscreen_btn').addEventListener('click', () => {
+          const api = getPyApi();
+          if (api) {
+            api.toggle_fullscreen();
+          } else {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+              document.exitFullscreen().catch(() => {});
+            }
+          }
+        });
+
+        document.getElementById('date_cancel_btn').addEventListener('click', () => closeExportDate(null));
+        document.getElementById('date_ok_btn').addEventListener('click', () => {
+          const value = document.getElementById('export_date_input').value;
+          if (!value) {
+            showToast('Scegli un giorno', 'err');
+            return;
+          }
+          closeExportDate(value);
+        });
+
+        // Confirm modal buttons
+        document.getElementById('confirm_cancel_btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm_ok_btn').addEventListener('click', () => {
+          if (typeof confirmCallback === 'function') confirmCallback();
+          closeConfirm();
+        });
+      });
+    </script>
+  </body>
+</html>

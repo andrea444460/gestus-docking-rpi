@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Check minimi per prepare_platform_session (senza rete)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "prepare_platform_session", ROOT / "prepare_platform_session.py"
+)
+mod = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(mod)
+
+
+def _device(session: Path, device_id: str, segment: str, *, with_obs: bool) -> None:
+    d = session / device_id
+    d.mkdir()
+    (d / f"{device_id}_REC_x_header.txt").write_text(
+        "Recording Information\n---------------------\n"
+        f"device position: {segment}\n\nCRC: OK\n",
+        encoding="utf-8",
+    )
+    (d / f"{device_id}_REC_x_imu.bin").write_bytes(b"IMU")
+    if with_obs:
+        (d / f"{device_id}_REC_x_gnss.obs").write_text("obs\n", encoding="utf-8")
+
+
+def main() -> int:
+    assert mod.parse_device_position.__doc__ is None or True
+    assert mod.has_gnss_for_device("SGS1A26110001") is True
+    assert mod.has_gnss_for_device("SGS2A26110001") is False
+
+    with tempfile.TemporaryDirectory() as tmp:
+        session = Path(tmp)
+        # layout 3: 1x SGS1 torso + 2x SGS2 feet
+        _device(session, "SGS1A1", "torso", with_obs=True)
+        _device(session, "SGS2A1", "calcn_l", with_obs=False)
+        _device(session, "SGS2A2", "calcn_r", with_obs=False)
+
+        staging, meta = mod.prepare_staging(session, "testsubject")
+        assert staging.is_dir()
+        assert (staging / "torso.obs").is_file()
+        assert (staging / "torso.bin").is_file()
+        assert (staging / "calcn_l.bin").is_file()
+        assert not (staging / "calcn_l.obs").exists()
+        assert (staging / "metadata.json").is_file()
+        assert meta["subject"] == "testsubject"
+        assert {d["segment"] for d in meta["devices"]} == {
+            "torso",
+            "calcn_l",
+            "calcn_r",
+        }
+        assert "metadata.json" in meta["file_list"]
+        loaded = json.loads((staging / "metadata.json").read_text(encoding="utf-8"))
+        assert loaded["devices"][0]["has_gnss"] in (True, False)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        session = Path(tmp)
+        _device(session, "SGS1A1", "not-defined", with_obs=True)
+        try:
+            mod.prepare_staging(session, "x")
+            raise AssertionError("atteso fail su not-defined")
+        except SystemExit:
+            pass
+
+    with tempfile.TemporaryDirectory() as tmp:
+        session = Path(tmp)
+        # header assente di segment OpenSim (legacy shoulder)
+        d = session / "SGS1A1"
+        d.mkdir()
+        (d / "SGS1A1_header.txt").write_text(
+            "device position: right-shoulder\n", encoding="utf-8"
+        )
+        (d / "SGS1A1_imu.bin").write_bytes(b"x")
+        (d / "SGS1A1_gnss.obs").write_text("o\n", encoding="utf-8")
+        try:
+            mod.prepare_staging(session, "x")
+            raise AssertionError("atteso fail su segment non consentito")
+        except SystemExit:
+            pass
+
+    print("ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

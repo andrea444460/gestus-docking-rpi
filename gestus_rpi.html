@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>GestusWebApp - RPi Touch</title>
+
+    <style>
+      :root {
+        --bg-app: #0b1120;
+        --bg-panel: #111827;
+        --bg-card: #1e293b;
+        --bg-card-hover: #263449;
+        --border-subtle: #334155;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --accent-blue: #2563eb;
+        --accent-blue-active: #1d4ed8;
+        --accent-indigo: #4f46e5;
+        --accent-green: #16a34a;
+        --accent-red: #dc2626;
+        --accent-amber: #d97706;
+        --accent-cyan: #0284c7;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-app);
+        color: var(--text-main);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      /* Layout principale a tutta altezza per Kiosk RPi */
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100dvh;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ================= TOP HEADER ================= */
+      .top-header {
+        flex-shrink: 0;
+        background: #0f172a;
+        border-bottom: 2px solid #1e293b;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #38bdf8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.3em;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+      }
+
+      .brand-title {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+      }
+
+      .brand-title h1 {
+        margin: 0;
+        font-size: 1.35em;
+        letter-spacing: 0.06em;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .brand-subtitle {
+        font-size: 0.72em;
+        color: #60a5fa;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status-pill {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 0.88em;
+        font-weight: 700;
+        color: #e2e8f0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-pill.rec-active {
+        background: rgba(220, 38, 38, 0.22);
+        border-color: #ef4444;
+        color: #fecaca;
+      }
+
+      .rec-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #22c55e;
+      }
+
+      .status-pill.rec-active .rec-dot {
+        background: #ef4444;
+        animation: ledBlink 1s infinite;
+      }
+
+      .btn-demo-mini {
+        background: #1e293b;
+        color: #94a3b8;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 0.8em;
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 38px;
+      }
+
+      .btn-demo-mini:active {
+        background: #334155;
+        color: #fff;
+      }
+
+      .btn-exit-touch {
+        background: rgba(220, 38, 38, 0.2);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 0.8em;
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .btn-exit-touch:active {
+        background: #dc2626;
+        color: #fff;
+      }
+
+      /* ================= TOOLBAR MEMORIA & ORDINE ================= */
+      .sub-toolbar {
+        flex-shrink: 0;
+        background: #111827;
+        border-bottom: 1px solid #1f2937;
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .toggle-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 0.9em;
+        font-weight: 700;
+        color: #e2e8f0;
+        padding: 4px 0;
+      }
+
+      .toggle-wrap input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        accent-color: #3b82f6;
+        cursor: pointer;
+        margin: 0;
+      }
+
+      .toolbar-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.85em;
+        font-weight: 700;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #e2e8f0;
+        cursor: pointer;
+        min-height: 38px;
+      }
+
+      .pill-btn.active {
+        background: #2563eb;
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+
+      .pill-btn.danger {
+        background: rgba(220, 38, 38, 0.18);
+        border-color: #ef4444;
+        color: #fca5a5;
+      }
+
+      .saved-count-badge {
+        font-size: 0.8em;
+        font-weight: 700;
+        color: #93c5fd;
+        background: rgba(37, 99, 235, 0.2);
+        border: 1px solid rgba(96, 165, 250, 0.4);
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      /* Scheda Dati Soggetto Touch */
+      .rpi-subject-card {
+        flex-shrink: 0;
+        background: #111827;
+        border-bottom: 2px solid #1e293b;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .rpi-subj-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.84em;
+        font-weight: 800;
+        color: #94a3b8;
+        letter-spacing: 0.05em;
+      }
+
+      .rpi-subj-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px 10px;
+      }
+
+      @media (max-width: 440px) {
+        .rpi-subj-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      .rpi-field {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .rpi-field label {
+        font-size: 0.7em;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+      }
+
+      .rpi-field input, .rpi-field select {
+        min-height: 38px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.9em;
+        font-weight: 600;
+      }
+
+      .btn-regen-rpi {
+        font-size: 0.75em;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid #3b82f6;
+        background: rgba(37, 99, 235, 0.2);
+        color: #93c5fd;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      /* ================= CONTENUTO PRINCIPALE (TAB) ================= */
+      .tab-view {
+        display: none;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .tab-view.active {
+        display: flex;
+      }
+
+      /* Griglia scrollabile */
+      .grid-scroll-area {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 12px 14px;
+      }
+
+      .device-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-content: start;
+      }
+
+      /* Su schermi landscape (es. 800x480 o 1280x720) mostra 3-4 colonne */
+      @media (min-width: 760px) {
+        .device-grid {
+          grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+          gap: 14px;
+        }
+      }
+
+      .empty-state {
+        grid-column: 1 / -1;
+        margin: 24px auto;
+        padding: 28px 20px;
+        max-width: 420px;
+        background: #111827;
+        border: 2px dashed #334155;
+        border-radius: 18px;
+        text-align: center;
+        color: #cbd5e1;
+      }
+
+      .empty-state-title {
+        font-size: 1.25em;
+        font-weight: 800;
+        color: #f8fafc;
+        margin-bottom: 8px;
+      }
+
+      .empty-state-desc {
+        font-size: 0.95em;
+        color: #94a3b8;
+        line-height: 1.45;
+      }
+
+      /* ================= CARD SENSORE HIGH-CONTRAST ================= */
+      .device-card {
+        background: linear-gradient(180deg, #1e293b 0%, #151e2e 100%);
+        border: 3px solid #334155;
+        border-radius: 18px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        position: relative;
+        transition: border-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+      }
+
+      .device-card.is-recording {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25), 0 6px 18px rgba(0, 0, 0, 0.4);
+      }
+
+      .device-card.has-error {
+        border-color: #ef4444;
+        background: linear-gradient(180deg, #2a161c 0%, #1a1014 100%);
+      }
+
+      .device-card.has-warning {
+        border-color: #f59e0b;
+      }
+
+      .device-card.is-offline {
+        border-style: dashed;
+        border-color: #64748b;
+        background: #0f172a;
+        opacity: 0.82;
+      }
+
+      .device-card.is-offline .sensor-pod-svg {
+        filter: grayscale(100%) opacity(0.55);
+      }
+
+      /* Modalita riordino touch (tocca due card per scambiarle) */
+      .reorder-mode .device-card {
+        border-style: dashed;
+        border-color: #60a5fa;
+        cursor: pointer;
+      }
+
+      .device-card.swap-selected {
+        border-style: solid !important;
+        border-color: #38bdf8 !important;
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45) !important;
+        transform: scale(0.97);
+      }
+
+      .card-top-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+      }
+
+      .card-batt-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 4px 8px;
+        font-size: 0.9em;
+        font-weight: 800;
+        color: #f1f5f9;
+      }
+
+      .card-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .card-icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .card-icon-btn:active {
+        background: #334155;
+        transform: scale(0.94);
+      }
+
+      .sensor-pod-wrapper {
+        width: 94px;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 2px 0;
+      }
+
+      .sensor-pod-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45));
+      }
+
+      /* LED esagonale operativo */
+      .sensor-led {
+        transition: fill 0.25s ease, stroke 0.25s ease;
+      }
+      .sensor-led.led-ready { fill: #22c55e; stroke: #dcfce7; }
+      .sensor-led.led-recording {
+        fill: #22c55e;
+        stroke: #bbf7d0;
+        animation: ledPulseRec 1s ease-in-out infinite;
+      }
+      .sensor-led.led-warning { fill: #f59e0b; stroke: #fef3c7; }
+      .sensor-led.led-error {
+        fill: #ef4444;
+        stroke: #fee2e2;
+        animation: ledBlink 0.8s ease-in-out infinite;
+      }
+      .sensor-led.led-charge {
+        fill: #38bdf8;
+        stroke: #e0f2fe;
+        animation: ledBlink 1.5s ease-in-out infinite;
+      }
+      .sensor-led.led-off { fill: #64748b; stroke: #94a3b8; }
+
+      @keyframes ledPulseRec {
+        0%, 100% { fill: #22c55e; opacity: 1; }
+        50% { fill: #86efac; opacity: 0.35; }
+      }
+
+      @keyframes ledBlink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+      }
+
+      .card-dev-id {
+        font-size: 1.15em;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: 0.02em;
+        text-align: center;
+        word-break: break-word;
+      }
+
+      .card-pos-select {
+        width: 100%;
+        min-height: 40px;
+        font-size: 0.92em;
+        font-weight: 600;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 1px solid #475569;
+        background-color: #0f172a;
+        color: #f1f5f9;
+        text-align: center;
+      }
+
+      .card-reconn-btn {
+        width: 100%;
+        min-height: 42px;
+        font-size: 0.92em;
+        font-weight: 800;
+        border-radius: 10px;
+        border: none;
+        background: #2563eb;
+        color: #ffffff;
+        display: none;
+        cursor: pointer;
+      }
+
+      .device-card.is-offline .card-reconn-btn {
+        display: block;
+      }
+
+      .card-demo-fault-btn {
+        width: 100%;
+        min-height: 34px;
+        font-size: 0.78em;
+        font-weight: 700;
+        border-radius: 8px;
+        border: 1px solid #b45309;
+        background: rgba(217, 119, 6, 0.2);
+        color: #fcd34d;
+        cursor: pointer;
+      }
+
+      .card-footer-status {
+        width: 100%;
+        padding-top: 8px;
+        border-top: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.92em;
+        font-weight: 800;
+        color: #cbd5e1;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .device-card.is-recording .card-footer-status { color: #4ade80; }
+      .device-card.has-error .card-footer-status { color: #f87171; }
+      .device-card.has-warning .card-footer-status { color: #fbbf24; }
+      .device-card.is-offline .card-footer-status { color: #94a3b8; }
+
+      /* ================= BOTTOM ACTION DOCK (TOUCH RPi) ================= */
+      .action-dock {
+        flex-shrink: 0;
+        background: #0f172a;
+        border-top: 2px solid #1e293b;
+        padding: 12px 14px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .dock-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .btn-touch {
+        border: none;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 1.15em;
+        min-height: 56px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        transition: transform 0.08s ease, opacity 0.15s ease;
+      }
+
+      .btn-touch:active:not([disabled]) {
+        transform: scale(0.97);
+      }
+
+      .btn-touch[disabled] {
+        opacity: 0.35;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .btn-connect {
+        background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      }
+
+      .btn-reconnect {
+        background: linear-gradient(180deg, #475569 0%, #334155 100%);
+        border: 1px solid #64748b;
+      }
+
+      .btn-rec-hero {
+        width: 100%;
+        min-height: 68px;
+        font-size: 1.45em;
+        letter-spacing: 0.04em;
+        background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      }
+
+      .btn-rec-hero.is-stop {
+        background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+        animation: pulseStopBtn 1.6s infinite;
+      }
+
+      @keyframes pulseStopBtn {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+        50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      }
+
+      /* Su schermi landscape compatti (es. 800x480) metti i 3 bottoni su 1 riga per dare spazio alla griglia */
+      @media (min-width: 720px) and (max-height: 560px) {
+        .action-dock {
+          flex-direction: row;
+          padding: 8px 14px;
+        }
+        .dock-row {
+          flex: 1.2;
+        }
+        .btn-rec-hero {
+          flex: 1;
+          min-height: 56px;
+          font-size: 1.25em;
+        }
+      }
+
+      /* ================= SCHERMATE SECONDARIE (REC SETUP, INFO, ERROR) ================= */
+      .panel-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .panel-title {
+        font-size: 1.35em;
+        font-weight: 800;
+        color: #ffffff;
+        margin: 0 0 4px 0;
+        text-align: left;
+      }
+
+      .dark-card-list {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      .list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid #334155;
+        gap: 12px;
+        font-size: 1.05em;
+      }
+
+      .list-row:last-child {
+        border-bottom: none;
+      }
+
+      .list-row-label {
+        color: #94a3b8;
+        font-weight: 600;
+        text-align: left;
+      }
+
+      .list-row-val {
+        color: #f8fafc;
+        font-weight: 800;
+        text-align: right;
+      }
+
+      .rec-setup-select {
+        min-height: 44px;
+        font-size: 1em;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #ffffff;
+        min-width: 150px;
+      }
+
+      .notes-input {
+        width: 100%;
+        min-height: 90px;
+        background: #1e293b;
+        color: #ffffff;
+        border: 2px solid #334155;
+        border-radius: 14px;
+        padding: 12px;
+        font-size: 1.05em;
+        font-family: inherit;
+        user-select: text;
+      }
+
+      .btn-cancel {
+        background: #334155;
+        border: 1px solid #475569;
+      }
+
+      .btn-confirm {
+        background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      }
+
+      /* ================= ICONE SVG INLINE ================= */
+      .icon-svg {
+        display: inline-block;
+        vertical-align: middle;
+        background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+      }
+
+      .info-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%233b82f6'/%3E%3Crect x='11' y='10' width='2' height='7' fill='%23fff'/%3E%3Ccircle cx='12' cy='7' r='1.3' fill='%23fff'/%3E%3C/svg%3E");
+      }
+
+      .error-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ef4444'/%3E%3Cpath d='M8 8l8 8M16 8l-8 8' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      }
+
+      .warning-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2L1 21h22L12 2z' fill='%23f59e0b'/%3E%3Crect x='11' y='9' width='2' height='6' fill='%23111'/%3E%3Ccircle cx='12' cy='17.5' r='1.2' fill='%23111'/%3E%3C/svg%3E");
+      }
+
+      .bt-conn-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+
+      .bt-disc-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='3' y1='3' x2='21' y2='21' stroke='%23ef4444' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+      }
+
+      .rec-on-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='%2322c55e'/%3E%3C/svg%3E");
+      }
+
+      .rec-off-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%2364748b' stroke-width='2.5'/%3E%3C/svg%3E");
+      }
+
+      .bat-full-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16'%3E%3Crect x='1' y='2' width='22' height='12' rx='2' fill='none' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='24' y='5' width='3' height='6' rx='1' fill='%23cbd5e1'/%3E%3Crect x='3.5' y='4.5' width='17' height='7' fill='%2322c55e'/%3E%3C/svg%3E");
+      }
+
+      .bat-half-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16'%3E%3Crect x='1' y='2' width='22' height='12' rx='2' fill='none' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='24' y='5' width='3' height='6' rx='1' fill='%23cbd5e1'/%3E%3Crect x='3.5' y='4.5' width='9' height='7' fill='%23f59e0b'/%3E%3C/svg%3E");
+      }
+
+      .bat-empty-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16'%3E%3Crect x='1' y='2' width='22' height='12' rx='2' fill='none' stroke='%23ef4444' stroke-width='2'/%3E%3Crect x='24' y='5' width='3' height='6' rx='1' fill='%23ef4444'/%3E%3Crect x='3.5' y='4.5' width='3' height='7' fill='%23ef4444'/%3E%3C/svg%3E");
+      }
+
+      .bat-charge-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16'%3E%3Crect x='1' y='2' width='22' height='12' rx='2' fill='none' stroke='%2338bdf8' stroke-width='2'/%3E%3Crect x='24' y='5' width='3' height='6' rx='1' fill='%2338bdf8'/%3E%3Cpolygon points='13,3 8,9 12,9 11,13 16,7 12,7' fill='%2338bdf8'/%3E%3C/svg%3E");
+      }
+
+      .green-tick-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%2322c55e'/%3E%3Cpath d='M7 12.5l3 3 7-7' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+
+      .red-cross-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ef4444'/%3E%3Cpath d='M8 8l8 8M16 8l-8 8' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      }
+
+      .power-off-icon {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.5 7.5a6.5 6.5 0 1 0 9 0' fill='none' stroke='%23f87171' stroke-width='2.4' stroke-linecap='round'/%3E%3Cline x1='12' y1='4' x2='12' y2='11.5' stroke='%23f87171' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+      }
+
+      .loading-cursor {
+        display: inline-block;
+        width: 52px;
+        height: 52px;
+        border: 5px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #38bdf8;
+        border-radius: 50%;
+        animation: spin 0.85s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      /* Overlay e Toast */
+      .overlay {
+        background-color: rgba(2, 6, 23, 0.88);
+        z-index: 999;
+        position: fixed;
+        inset: 0;
+      }
+
+      .msgbox {
+        z-index: 1000;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #1e293b;
+        border: 2px solid #334155;
+        border-radius: 20px;
+        padding: 24px 28px;
+        color: #f8fafc;
+        text-align: center;
+        width: 86%;
+        max-width: 380px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      }
+
+      .msgbox p {
+        margin: 0 0 16px 0;
+        font-size: 1.25em;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      /* Finestra di conferma touch ad alto contrasto */
+      .confirm-modal {
+        z-index: 1001;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #1e293b;
+        border: 2px solid #475569;
+        border-radius: 20px;
+        padding: 22px 24px;
+        color: #f8fafc;
+        text-align: center;
+        width: 88%;
+        max-width: 390px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      }
+
+      .confirm-modal h3 {
+        margin: 0 0 10px 0;
+        font-size: 1.3em;
+        font-weight: 800;
+      }
+
+      .confirm-modal p {
+        margin: 0 0 18px 0;
+        font-size: 1em;
+        color: #cbd5e1;
+        line-height: 1.4;
+      }
+
+      .confirm-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .toast-container {
+        position: fixed;
+        top: 66px;
+        left: 14px;
+        right: 14px;
+        z-index: 1100;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .toast-item {
+        background: #1e293b;
+        color: #f8fafc;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 0.95em;
+        font-weight: 700;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        border-left: 5px solid #f59e0b;
+      }
+
+      .toast-item.toast-error { border-left-color: #ef4444; }
+      .toast-item.toast-ok { border-left-color: #22c55e; }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <!-- TOP HEADER -->
+      <header class="top-header">
+        <div class="brand-group">
+          <div class="brand-badge">G</div>
+          <div class="brand-title">
+            <h1>GESTUS</h1>
+            <span class="brand-subtitle">RPi Touch Console</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div id="header_status_pill" class="status-pill">
+            <span class="rec-dot"></span>
+            <span id="header_status_text">0 Sensori</span>
+          </div>
+          <button id="add_demo_btn" type="button" class="btn-demo-mini" title="Aggiungi sensore simulato">+ Demo</button>
+          <button id="exit_kiosk_btn" type="button" class="btn-exit-touch" title="Esci dall'applicazione">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Esci</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB 1: SCAN & GRID VIEW -->
+      <main id="DEV_SCAN_TAB" class="tab-view active">
+        <div class="sub-toolbar">
+          <label class="toggle-wrap" for="remember_layout_flag">
+            <input id="remember_layout_flag" type="checkbox" />
+            <span>Salva ordine e ID</span>
+          </label>
+          <div class="toolbar-actions">
+            <span id="saved_layout_badge" class="saved-count-badge" style="display:none;">0</span>
+            <button id="reorder_mode_btn" type="button" class="pill-btn">Ordina</button>
+            <button id="reset_layout_btn" type="button" class="pill-btn danger" style="display:none;">Reset</button>
+          </div>
+        </div>
+
+        <!-- SCHEDA SOGGETTO NELLA HOME TOUCH -->
+        <div class="rpi-subject-card">
+          <div class="rpi-subj-header">
+            <span>DATI SOGGETTO (NOTE JSON AUTOMATICHE)</span>
+            <button id="subj_regen_btn" type="button" class="btn-regen-rpi">Nuovo ID</button>
+          </div>
+          <div class="rpi-subj-grid">
+            <!-- Riga 1: Identificazione e Sessione -->
+            <div class="rpi-field">
+              <label for="subj_id">ID Soggetto</label>
+              <input id="subj_id" type="text" readonly style="font-family:monospace; background:#1e293b; color:#38bdf8;" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_name">Nome</label>
+              <input id="subj_name" type="text" placeholder="Nome" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_experiment">Esperimento</label>
+              <input id="subj_experiment" type="text" placeholder="Es. Protocollo_A" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_session">Sessione</label>
+              <input id="subj_session" type="number" min="1" step="1" placeholder="1" />
+            </div>
+
+            <!-- Riga 2: Dati Antropometrici -->
+            <div class="rpi-field">
+              <label for="subj_age">Età</label>
+              <input id="subj_age" type="number" min="1" max="120" placeholder="Anni" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_height">Altezza (m)</label>
+              <input id="subj_height" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.75" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_weight">Peso (kg)</label>
+              <input id="subj_weight" type="number" step="0.1" min="10" max="300" placeholder="70.5" />
+            </div>
+            <div class="rpi-field">
+              <label for="subj_gender">Sesso</label>
+              <select id="subj_gender">
+                <option value="M">M</option>
+                <option value="F">F</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-scroll-area">
+          <div id="scan_tab_dev_grid" class="device-grid">
+            <div id="empty_state_msg" class="empty-state">
+              <div class="empty-state-title">Nessun sensore connesso</div>
+              <div class="empty-state-desc">
+                Tocca <b>Connect</b> per associare un sensore SGS oppure <b>Reconnect All</b> per ricollegare i dispositivi già salvati.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-dock">
+          <div class="dock-row">
+            <button id="scan_tab_conn_btn" type="button" class="btn-touch btn-connect">
+              <span class="icon-svg bt-conn-icon" style="width:22px; height:22px;"></span>
+              <span>Connect</span>
+            </button>
+            <button id="scan_tab_reconn_btn" type="button" class="btn-touch btn-reconnect">
+              <span>Reconnect All</span>
+            </button>
+          </div>
+          <button id="scan_tab_rec_btn" type="button" class="btn-touch btn-rec-hero" disabled>
+            <span id="rec_btn_label">START REC</span>
+          </button>
+        </div>
+      </main>
+
+      <!-- TAB 2: RECORDING SETUP -->
+      <section id="DEV_REC_TAB" class="tab-view">
+        <div class="panel-scroll">
+          <h2 class="panel-title">Configurazione Registrazione</h2>
+          <div id="rec_tab_dev_list" class="dark-card-list"></div>
+          <div>
+            <div style="font-weight:700; color:#94a3b8; margin-bottom:6px; text-align:left;">Note sessione (JSON generato automaticamente):</div>
+            <textarea id="rec_tab_textbox" class="notes-input" maxlength="4096" style="font-family:monospace; font-size:0.9em;"></textarea>
+          </div>
+        </div>
+        <div class="action-dock">
+          <div class="dock-row">
+            <button id="rec_tab_ko_btn" type="button" class="btn-touch btn-cancel">Annulla</button>
+            <button id="rec_tab_ok_btn" type="button" class="btn-touch btn-confirm">Avvia Tutti</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DEVICE INFO -->
+      <section id="DEV_INFO_TAB" class="tab-view">
+        <div class="panel-scroll">
+          <h2 class="panel-title">Dettagli Sensore</h2>
+          <div class="dark-card-list">
+            <div class="list-row"><span class="list-row-label">Device ID</span><span id="info_devname" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Data &amp; Ora</span><span id="info_clock" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Batteria</span><span id="info_charge" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Stato</span><span id="info_status" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Produttore</span><span id="info_mfrname" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Modello</span><span id="info_modnum" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Hardware</span><span id="info_hwver" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Firmware</span><span id="info_fwver" class="list-row-val"></span></div>
+          </div>
+        </div>
+        <div class="action-dock">
+          <div class="dock-row">
+            <button id="info_tab_btn" type="button" class="btn-touch btn-cancel">Indietro</button>
+            <button id="info_more_link" type="button" class="btn-touch btn-connect">Diagnostica</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEVICE ERROR / DIAGNOSTICS -->
+      <section id="DEV_ERROR_TAB" class="tab-view">
+        <div class="panel-scroll">
+          <h2 class="panel-title">Diagnostica Sensore</h2>
+          <div class="dark-card-list">
+            <div class="list-row"><span class="list-row-label">Battery status</span><span id="error_pwrsts" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">Config file</span><span id="error_cfgfile" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">SDC status</span><span id="error_sdcsts" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">GNSS status</span><span id="error_gpssts" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">IMU status</span><span id="error_imusts" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">GNSS config</span><span id="error_gpscfg" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">IMU config</span><span id="error_imucfg" class="list-row-val"></span></div>
+            <div class="list-row"><span class="list-row-label">PPS status</span><span id="error_ppssts" class="list-row-val"></span></div>
+          </div>
+        </div>
+        <div class="action-dock">
+          <button id="error_tab_btn" type="button" class="btn-touch btn-cancel" style="width:100%;">Torna ai Dettagli</button>
+        </div>
+      </section>
+    </div>
+
+    <script type="text/javascript">
+      // =======================================================================
+      // Costanti BLE e Bitmask Stonex Gestus
+      // =======================================================================
+      const __WPAN_NAME_PREFIX__  = 'SGS';
+
+      const __BATTERY_SERVICE__   = 'battery_service';
+      const __BATTERY_LEVEL__     = 'battery_level';
+
+      const __DEVINFO_SERVICE__   = 'device_information';
+      const __MANUFACTURER_NAME__ = 'manufacturer_name_string';
+      const __MODEL_NAME__        = 'model_number_string';
+      const __HARDWARE_REVISION__ = 'hardware_revision_string';
+      const __FIRMWARE_REVISION__ = 'firmware_revision_string';
+
+      const __DEVCTRL_SERVICE__   = '0000fe40-cc7a-482a-984a-7f2ed5b3e58f';
+      const __DEVICE_CLOCK__      = '0000fe41-8e22-4541-9d4c-21edae82ed19';
+      const __DEVICE_STATUS__     = '0000fe42-8e22-4541-9d4c-21edae82ed19';
+      const __RECSTART_CMD__      = '0000fe43-8e22-4541-9d4c-21edae82ed19';
+      const __RECSTOP_CMD__       = '0000fe44-8e22-4541-9d4c-21edae82ed19';
+      const __SHDOWN_CMD__        = '0000fe45-8e22-4541-9d4c-21edae82ed19';
+
+      const __CLOCK_SYNC_PERIOD_MS__  = 60000;
+      const __RECSTART_TIMEOUT_MS__   = 10000;
+      const __RECSTART_POLL_MS__      = 500;
+      const __RECSTOP_TIMEOUT_MS__    = 10000;
+      const __RECSTOP_POLL_MS__       = 500;
+      const __GATT_OP_TIMEOUT_MS__    = 3500;
+      const __AUTO_RECONN_PERIOD_MS__ = 6000;
+
+      const __LOW_BATTERY__ = 0x00000001;
+      const __SDC_FAULT__   = 0x00000020;
+      const __CFG_BADFILE__ = 0x00000040;
+      const __GPS_BADFILE__ = 0x00000100;
+      const __GPS_FAULT__   = 0x00000200;
+      const __IMU_BADFILE__ = 0x00000800;
+      const __IMU_FAULT__   = 0x00001000;
+      const __DEV_BOOTING__ = 0x00008000;
+      const __DEV_READY__   = 0x00010000;
+      const __PPS_WAITING__ = 0x00020000;
+      const __DEV_PLUGGED__ = 0x00040000;
+      const __RECORDING__   = 0x00080000;
+      const __DEV_ERROR__   = 0x00100000;
+      const __SHDOWN_ON__   = 0x00200000;
+      const __PPS_READY__   = 0x02000000;
+      const __GPSDBG_MODE__ = 0x20000000;
+      const __IMUDBG_MODE__ = 0x40000000;
+      const __SVCE_MODE__   = 0x80000000;
+
+      const __STORAGE_FLAG_KEY__   = 'gestus_remember_layout_flag';
+      const __STORAGE_LAYOUT_KEY__ = 'gestus_saved_layout_v1';
+      const __STORAGE_SUBJECT_KEY__ = 'gestus_saved_subject_v1';
+
+      // value = stem OpenSim (scritto in header come device position)
+      const __POSITION_OPTIONS__ = [
+        { value: 'not-defined', label: 'Not Defined' },
+        { value: 'torso',        label: 'Torso' },
+        { value: 'pelvis',       label: 'Pelvis' },
+        { value: 'femur_l',      label: 'Femur L' },
+        { value: 'femur_r',      label: 'Femur R' },
+        { value: 'tibia_l',      label: 'Tibia L' },
+        { value: 'tibia_r',      label: 'Tibia R' },
+        { value: 'calcn_l',      label: 'Calcn L' },
+        { value: 'calcn_r',      label: 'Calcn R' }
+      ];
+
+      const __LEGACY_POSITION_MAP__ = {
+        'chest': 'torso',
+        'back': 'pelvis',
+        'left-thigh': 'femur_l',
+        'right-thigh': 'femur_r',
+        'left-knee': 'femur_l',
+        'right-knee': 'femur_r',
+        'left-tibia': 'tibia_l',
+        'right-tibia': 'tibia_r',
+        'left-foot': 'calcn_l',
+        'right-foot': 'calcn_r',
+        'left-shoulder': 'not-defined',
+        'right-shoulder': 'not-defined',
+        'head': 'not-defined',
+        'left-arm': 'not-defined',
+        'right-arm': 'not-defined',
+        'left-wrist': 'not-defined',
+        'right-wrist': 'not-defined'
+      };
+
+      let __deviceConnected = [];
+      let __pollTimer = null;
+      let __pollBusy = false;
+      let __demoCounter = 1;
+      let __reorderMode = false;
+      let __swapFirstId = null;
+      let __recStartTime = null;
+
+      // =======================================================================
+      // Gestione Soggetto e Note JSON
+      // =======================================================================
+      function generateSubjectId() {
+        return 'SUBJ-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 899 + 100);
+      }
+
+      function getSubjectData() {
+        const id = document.getElementById('subj_id').value || generateSubjectId();
+        const name = (document.getElementById('subj_name').value || '').trim();
+        const experiment = (document.getElementById('subj_experiment').value || '').trim();
+        const sessionVal = parseInt(document.getElementById('subj_session').value, 10);
+        const ageVal = parseInt(document.getElementById('subj_age').value, 10);
+        const heightVal = parseFloat(document.getElementById('subj_height').value);
+        const weightVal = parseFloat(document.getElementById('subj_weight').value);
+        const gender = document.getElementById('subj_gender').value || 'M';
+
+        return {
+          id: id,
+          nome: name,
+          esperimento: experiment,
+          sessione: isNaN(sessionVal) ? 1 : sessionVal,
+          eta: isNaN(ageVal) ? null : ageVal,
+          altezza: isNaN(heightVal) ? null : heightVal,
+          peso: isNaN(weightVal) ? null : weightVal,
+          sesso: gender
+        };
+      }
+
+      function buildSubjectJsonString() {
+        return JSON.stringify(getSubjectData());
+      }
+
+      function saveSubjectDataToStorage() {
+        try {
+          const data = getSubjectData();
+          localStorage.setItem(__STORAGE_SUBJECT_KEY__, JSON.stringify(data));
+        } catch (err) {}
+      }
+
+      function loadSubjectDataFromStorage() {
+        try {
+          const raw = localStorage.getItem(__STORAGE_SUBJECT_KEY__);
+          if (raw) {
+            const data = JSON.parse(raw);
+            document.getElementById('subj_id').value = data.id || generateSubjectId();
+            document.getElementById('subj_name').value = data.nome || '';
+            document.getElementById('subj_experiment').value = data.esperimento || '';
+            if (data.sessione !== null && data.sessione !== undefined) document.getElementById('subj_session').value = data.sessione;
+            if (data.eta !== null && data.eta !== undefined) document.getElementById('subj_age').value = data.eta;
+            if (data.altezza !== null && data.altezza !== undefined) document.getElementById('subj_height').value = data.altezza;
+            if (data.peso !== null && data.peso !== undefined) document.getElementById('subj_weight').value = data.peso;
+            if (data.sesso) document.getElementById('subj_gender').value = data.sesso;
+            return;
+          }
+        } catch (err) {}
+        document.getElementById('subj_id').value = generateSubjectId();
+        document.getElementById('subj_session').value = 1;
+      }
+
+      // =======================================================================
+      // Gestione Tab
+      // =======================================================================
+      function ShowTab(tabId) {
+        ["DEV_SCAN_TAB", "DEV_REC_TAB", "DEV_INFO_TAB", "DEV_ERROR_TAB"].forEach((id) => {
+          document.getElementById(id).classList.toggle("active", id === tabId);
+        });
+      }
+
+      function normalizePositionValue(val) {
+        if (!val) return 'not-defined';
+        const mapped = __LEGACY_POSITION_MAP__[val] || val;
+        const exists = __POSITION_OPTIONS__.some((opt) => opt.value === mapped);
+        return exists ? mapped : 'not-defined';
+      }
+
+      // =======================================================================
+      // Gestione LocalStorage (disposizione e ID)
+      // =======================================================================
+      function buildPositionOptionsHtml(selectedValue) {
+        const cleanVal = normalizePositionValue(selectedValue);
+        return __POSITION_OPTIONS__.map((opt) =>
+          '<option value="' + opt.value + '"' + (opt.value === cleanVal ? ' selected' : '') + '>' + opt.label + '</option>'
+        ).join('');
+      }
+
+      function isRememberEnabled() {
+        const cb = document.getElementById('remember_layout_flag');
+        return cb ? cb.checked : false;
+      }
+
+      function loadSavedLayout() {
+        try {
+          const raw = localStorage.getItem(__STORAGE_LAYOUT_KEY__);
+          if (!raw) return { order: [], positions: {}, ids: {} };
+          const parsed = JSON.parse(raw);
+          return {
+            order: Array.isArray(parsed.order) ? parsed.order : [],
+            positions: parsed.positions && typeof parsed.positions === 'object' ? parsed.positions : {},
+            ids: parsed.ids && typeof parsed.ids === 'object' ? parsed.ids : {}
+          };
+        } catch (err) {
+          return { order: [], positions: {}, ids: {} };
+        }
+      }
+
+      function updateSavedLayoutBadge() {
+        const badge = document.getElementById('saved_layout_badge');
+        const resetBtn = document.getElementById('reset_layout_btn');
+        const layout = loadSavedLayout();
+        const count = layout.order.length;
+        if (count > 0) {
+          badge.innerText = count + ' salvati';
+          badge.style.display = 'inline-block';
+          resetBtn.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+          resetBtn.style.display = 'none';
+        }
+      }
+
+      function saveCurrentLayoutIfEnabled() {
+        if (!isRememberEnabled()) return;
+        const prev = loadSavedLayout();
+        const connectedOrder = __deviceConnected.map((d) => d.dev_name);
+        const mergedOrder = [...connectedOrder];
+        prev.order.forEach((name) => {
+          if (!mergedOrder.includes(name)) mergedOrder.push(name);
+        });
+
+        const positions = { ...prev.positions };
+        const ids = { ...prev.ids };
+        __deviceConnected.forEach((d) => {
+          positions[d.dev_name] = normalizePositionValue(d.position);
+          ids[d.dev_name] = d.dev_hndl.id;
+        });
+
+        try {
+          localStorage.setItem(__STORAGE_LAYOUT_KEY__, JSON.stringify({ order: mergedOrder, positions, ids }));
+        } catch (err) {}
+        updateSavedLayoutBadge();
+      }
+
+      function applySavedDataToDevice(devData) {
+        const layout = loadSavedLayout();
+        devData.position = normalizePositionValue(layout.positions[devData.dev_name] || devData.position);
+      }
+
+      function sortConnectedBySavedLayout() {
+        if (!isRememberEnabled()) return;
+        const layout = loadSavedLayout();
+        if (layout.order.length === 0) return;
+        __deviceConnected.sort((a, b) => {
+          const idxA = layout.order.indexOf(a.dev_name);
+          const idxB = layout.order.indexOf(b.dev_name);
+          if (idxA === -1 && idxB === -1) return 0;
+          if (idxA === -1) return 1;
+          if (idxB === -1) return -1;
+          return idxA - idxB;
+        });
+      }
+
+      function reorderGridDomFromArray() {
+        const grid = document.getElementById("scan_tab_dev_grid");
+        __deviceConnected.forEach((dev) => {
+          const card = grid.querySelector('.device-card[data-dev-id="' + CSS.escape(dev.dev_hndl.id) + '"]');
+          if (card) grid.appendChild(card);
+        });
+      }
+
+      // =======================================================================
+      // SVG 3D del sensore con LED esagonale operativo
+      // =======================================================================
+      function getSensorPodSvg(uid) {
+        const gTop = 'gTop_' + uid;
+        const gFront = 'gFront_' + uid;
+        const gSide = 'gSide_' + uid;
+        return `
+          <svg class="sensor-pod-svg" viewBox="0 0 120 104" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="${gTop}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#b8bec6"/>
+                <stop offset="55%" stop-color="#949ba3"/>
+                <stop offset="100%" stop-color="#767d85"/>
+              </linearGradient>
+              <linearGradient id="${gFront}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#80878f"/>
+                <stop offset="100%" stop-color="#535961"/>
+              </linearGradient>
+              <linearGradient id="${gSide}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6e747c"/>
+                <stop offset="100%" stop-color="#43484f"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 44 L12 72 Q12 80 22 82 Q44 82 64 93 Q76 98 86 90 L108 70 Q112 65 112 58 L112 34 Z" fill="url(#${gFront})"/>
+            <path d="M72 58 L72 95 Q80 96 88 89 L108 70 Q112 65 112 58 L112 34 L72 58 Z" fill="url(#${gSide})"/>
+            <path d="M12 44 Q12 30 24 22 L42 10 Q52 5 64 8 L98 16 Q112 20 112 34 Q112 42 104 48 L84 61 Q72 68 58 64 L20 53 Q12 50 12 44 Z" fill="url(#${gTop})"/>
+            <path d="M26 24 L44 13 Q53 9 63 11 L94 18 Q103 21 103 28 Q100 34 92 39 L76 49 Q66 54 55 51 L24 42 Q18 39 20 32 Z" fill="#ffffff" opacity="0.16"/>
+            <path d="M12 46 Q14 52 22 55 L58 65 Q72 69 84 62 L112 40" fill="none" stroke="#3f454d" stroke-width="1.4" opacity="0.8"/>
+            <g transform="translate(55, 63)" opacity="0.9">
+              <path d="M-4.5 -3.5 A6.5 6.5 0 1 0 4.5 -3.5" fill="none" stroke="#3a3f46" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="0" y1="-7.5" x2="0" y2="-1" stroke="#3a3f46" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <polygon class="sensor-led led-ready" points="75,45 81,43 85,48 82,54 76,56 72,51" fill="#22c55e" stroke="#dcfce7" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+        `;
+      }
+
+      // =======================================================================
+      // Utility UI & Timeout
+      // =======================================================================
+      function EscapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function DisablePage(timeout) {
+        if (document.getElementsByClassName('overlay').length === 0) {
+          const overlay = document.createElement('div');
+          overlay.classList.add('overlay');
+          document.body.appendChild(overlay);
+        }
+        if (timeout !== undefined) setTimeout(EnablePage, timeout);
+      }
+
+      function EnablePage() {
+        Array.from(document.getElementsByClassName('overlay')).forEach((el) => el.remove());
+      }
+
+      function HideMessage() {
+        Array.from(document.getElementsByClassName('msgbox')).forEach((el) => el.remove());
+      }
+
+      function ShowMessage(text, image, timeout) {
+        HideMessage();
+        const msgbox = document.createElement('div');
+        msgbox.classList.add('msgbox');
+        msgbox.innerHTML = '<p>' + EscapeHtml(text) + '</p>';
+        if (image) {
+          if (image === 'loading-cursor') {
+            msgbox.innerHTML += '<span class="loading-cursor"></span>';
+          } else {
+            msgbox.innerHTML += '<span class="icon-svg ' + image + '" style="width:52px; height:52px;"></span>';
+          }
+        }
+        document.body.appendChild(msgbox);
+        if (timeout !== undefined) setTimeout(HideMessage, timeout);
+      }
+
+      function HideConfirmModal() {
+        Array.from(document.getElementsByClassName('confirm-modal')).forEach((el) => el.remove());
+      }
+
+      function ShowConfirmModal(title, message, confirmLabel, onConfirm) {
+        HideConfirmModal();
+        DisablePage();
+        const modal = document.createElement('div');
+        modal.className = 'confirm-modal';
+        modal.innerHTML =
+          '<h3>' + EscapeHtml(title) + '</h3>' +
+          '<p>' + EscapeHtml(message) + '</p>' +
+          '<div class="confirm-actions">' +
+            '<button type="button" class="btn-touch btn-cancel confirm-btn-cancel" style="min-height:50px;">Annulla</button>' +
+            '<button type="button" class="btn-touch is-stop confirm-btn-danger" style="min-height:50px; background:linear-gradient(180deg,#ef4444 0%,#dc2626 100%);">' + EscapeHtml(confirmLabel) + '</button>' +
+          '</div>';
+        modal.querySelector('.confirm-btn-cancel').addEventListener('click', function () {
+          HideConfirmModal();
+          EnablePage();
+        });
+        modal.querySelector('.confirm-btn-danger').addEventListener('click', function () {
+          HideConfirmModal();
+          EnablePage();
+          if (typeof onConfirm === 'function') onConfirm();
+        });
+        document.body.appendChild(modal);
+      }
+
+      async function waitPollIdle(maxWaitMs = 2500) {
+        const deadline = Date.now() + maxWaitMs;
+        while (__pollBusy && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 60));
+        }
+      }
+
+      function ShowToast(text, type) {
+        let container = document.getElementById('toast_container');
+        if (!container) {
+          container = document.createElement('div');
+          container.id = 'toast_container';
+          container.className = 'toast-container';
+          document.body.appendChild(container);
+        }
+        const item = document.createElement('div');
+        item.className = 'toast-item' + (type === 'error' ? ' toast-error' : (type === 'ok' ? ' toast-ok' : ''));
+        item.innerText = text;
+        container.appendChild(item);
+        setTimeout(() => item.remove(), 4000);
+      }
+
+      function withTimeout(promise, ms, label) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error((label || 'GATT') + ' timeout')), ms);
+          promise.then(
+            (val) => { clearTimeout(timer); resolve(val); },
+            (err) => { clearTimeout(timer); reject(err); }
+          );
+        });
+      }
+
+      function NumToString(num, digits) {
+        return num.toString().padStart(digits, "0").slice(-digits);
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        return mm + ':' + ss;
+      }
+
+      function UpdateEmptyState() {
+        const emptyMsg = document.getElementById("empty_state_msg");
+        if (emptyMsg) emptyMsg.style.display = __deviceConnected.length === 0 ? "block" : "none";
+      }
+
+      function StartListPolling() {
+        clearInterval(__pollTimer);
+        __DevListUpdate();
+        __pollTimer = setInterval(__DevListUpdate, 1000);
+      }
+
+      // =======================================================================
+      // Render & Gestione Card
+      // =======================================================================
+      function renderDeviceCard(devData) {
+        const grid = document.getElementById("scan_tab_dev_grid");
+        const safeUid = devData.dev_hndl.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+        const card = document.createElement('div');
+        card.className = 'device-card';
+        card.dataset.devId = devData.dev_hndl.id;
+        card.innerHTML = `
+          <div class="card-top-bar">
+            <div class="card-batt-group">
+              <span class="card-batt-icon icon-svg bat-full-icon" style="width:24px; height:15px;"></span>
+              <span class="card-batt-pct">--%</span>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="card-icon-btn card-info-btn" title="Dettagli">
+                <span class="card-info-icon icon-svg info-icon" style="width:20px; height:20px;"></span>
+              </button>
+              <button type="button" class="card-icon-btn card-shdown-btn" title="Spegni sensore">
+                <span class="icon-svg power-off-icon" style="width:20px; height:20px;"></span>
+              </button>
+              <button type="button" class="card-icon-btn card-disc-btn" title="Disconnetti">
+                <span class="icon-svg bt-disc-icon" style="width:20px; height:20px;"></span>
+              </button>
+            </div>
+          </div>
+          <div class="sensor-pod-wrapper">
+            ${getSensorPodSvg(safeUid)}
+          </div>
+          <div class="card-dev-id">${EscapeHtml(devData.dev_name)}</div>
+          <select class="card-pos-select" title="Posizione sensore">
+            ${buildPositionOptionsHtml(devData.position || 'not-defined')}
+          </select>
+          <button type="button" class="card-reconn-btn">Riconnetti</button>
+          ${devData.is_demo ? '<button type="button" class="card-demo-fault-btn">Simula Offline</button>' : ''}
+          <div class="card-footer-status">
+            <span class="card-rec-icon icon-svg rec-off-icon" style="width:16px; height:16px;"></span>
+            <span class="card-status-text">Standby</span>
+          </div>
+        `;
+
+        grid.appendChild(card);
+        sortConnectedBySavedLayout();
+        reorderGridDomFromArray();
+        saveCurrentLayoutIfEnabled();
+        UpdateEmptyState();
+      }
+
+      function removeDeviceCard(devId) {
+        const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(devId) + '"]');
+        if (card) card.remove();
+        UpdateEmptyState();
+      }
+
+      function findDeviceIndexById(devId) {
+        return __deviceConnected.findIndex((d) => d.dev_hndl.id === devId);
+      }
+
+      // =======================================================================
+      // Connessione, Disconnessione & Auto-Reconnect
+      // =======================================================================
+      function handleUnexpectedDisconnect(devData) {
+        if (devData.shutting_down) {
+          devData.shutting_down = false;
+          devData.is_disconnected = true;
+          devData.last_ready = false;
+          devData.last_recording = false;
+          devData.error_count = 0;
+          devData.last_reconn_try = Date.now();
+
+          const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(devData.dev_hndl.id) + '"]');
+          if (card) applyCardOffline(card);
+          ShowToast(devData.dev_name + ' spento (Offline).', 'ok');
+          return;
+        }
+        if (devData.manual_disconnect || devData.is_disconnected) return;
+        devData.is_disconnected = true;
+        devData.last_ready = false;
+        devData.last_recording = false;
+        devData.error_count = 0;
+
+        const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(devData.dev_hndl.id) + '"]');
+        if (card) applyCardOffline(card);
+        ShowToast(devData.dev_name + ' offline! Gli altri sensori restano attivi.', 'error');
+      }
+
+      // Spegnimento remoto di un singolo sensore tramite caratteristica FE45
+      async function shutdownSingleDevice(devData) {
+        if (devData.is_disconnected) {
+          ShowToast(devData.dev_name + ' è già offline.', 'error');
+          return;
+        }
+
+        clearInterval(__pollTimer);
+        await waitPollIdle();
+
+        DisablePage();
+        ShowMessage('Spegnimento di ' + devData.dev_name + '...', 'loading-cursor');
+
+        try {
+          devData.shutting_down = true;
+
+          if (devData.is_demo) {
+            devData.demo_status |= __SHDOWN_ON__;
+            const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(devData.dev_hndl.id) + '"]');
+            if (card) applyCardStatus(card, devData.demo_charge, devData.demo_status);
+            await new Promise((resolve) => setTimeout(resolve, 900));
+
+            devData.demo_status &= ~(__SHDOWN_ON__ | __RECORDING__);
+            devData.shutting_down = false;
+            devData.is_disconnected = true;
+            devData.last_ready = false;
+            devData.last_recording = false;
+            devData.error_count = 0;
+            devData.last_reconn_try = Date.now();
+
+            if (card) {
+              applyCardOffline(card);
+              const demoBtn = card.querySelector('.card-demo-fault-btn');
+              if (demoBtn) demoBtn.innerText = 'Ripristina';
+            }
+            ShowMessage(devData.dev_name + ' spento (Offline)!', 'green-tick-icon', 1400);
+            DisablePage(1400);
+          } else {
+            if (!devData.dev_server || !devData.dev_server.connected) {
+              throw new Error('Dispositivo non connesso');
+            }
+            const devCtrlService = await withTimeout(
+              devData.dev_server.getPrimaryService(__DEVCTRL_SERVICE__),
+              __GATT_OP_TIMEOUT_MS__,
+              'Svc'
+            );
+            const shdownChar = await withTimeout(
+              devCtrlService.getCharacteristic(__SHDOWN_CMD__),
+              __GATT_OP_TIMEOUT_MS__,
+              'ShutdownChar'
+            );
+            await withTimeout(
+              shdownChar.writeValueWithResponse(new Uint8Array([0x00])),
+              __GATT_OP_TIMEOUT_MS__,
+              'Shutdown'
+            );
+
+            devData.last_reconn_try = Date.now();
+            ShowMessage('Spegnimento inviato a ' + devData.dev_name, 'green-tick-icon', 1600);
+            DisablePage(1600);
+          }
+        } catch (error) {
+          devData.shutting_down = false;
+          ShowMessage('Errore spegnimento: ' + error.message, 'error-icon', 2200);
+          DisablePage(2200);
+        }
+
+        StartListPolling();
+      }
+
+      async function reconnectSingleDevice(devData, silent) {
+        if (devData.reconnecting || devData.manual_disconnect) return false;
+        devData.reconnecting = true;
+        devData.last_reconn_try = Date.now();
+
+        try {
+          if (devData.is_demo) {
+            devData.is_disconnected = false;
+            devData.shutting_down = false;
+            devData.error_count = 0;
+            const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(devData.dev_hndl.id) + '"]');
+            if (card) {
+              const btn = card.querySelector('.card-demo-fault-btn');
+              if (btn) btn.innerText = 'Simula Offline';
+              applyCardStatus(card, devData.demo_charge, devData.demo_status);
+            }
+            if (!silent) ShowToast(devData.dev_name + ' riconnesso!', 'ok');
+            return true;
+          }
+
+          devData.dev_server = await withTimeout(devData.dev_hndl.gatt.connect(), __GATT_OP_TIMEOUT_MS__ + 1500, 'Reconnect');
+          devData.is_disconnected = false;
+          devData.shutting_down = false;
+          devData.error_count = 0;
+          devData.clock_sync = 0;
+          if (!silent) ShowToast(devData.dev_name + ' riconnesso!', 'ok');
+          return true;
+        } catch (err) {
+          if (!silent) ShowToast('Impossibile riconnettere ' + devData.dev_name + '.', 'error');
+          return false;
+        } finally {
+          devData.reconnecting = false;
+        }
+      }
+
+      async function connectSingleDevice(device) {
+        const cleanName = (device.name || device.id).replaceAll('\0', '').trim();
+
+        const existing = __deviceConnected.find(
+          (d) => d.dev_hndl.id === device.id || d.dev_name === cleanName
+        );
+        if (existing) {
+          if (existing.is_disconnected) {
+            await reconnectSingleDevice(existing, false);
+          }
+          return { status: 'already_connected', name: cleanName };
+        }
+
+        const devData = {
+          dev_hndl: device,
+          dev_name: cleanName,
+          mfr_name: '',
+          mod_num: '',
+          hw_ver: '',
+          fw_ver: '',
+          clock_sync: 0,
+          is_demo: false,
+          is_disconnected: false,
+          manual_disconnect: false,
+          shutting_down: false,
+          last_ready: false,
+          last_recording: false,
+          error_count: 0,
+          last_reconn_try: 0,
+          reconnecting: false
+        };
+
+        let added = false;
+        try {
+          devData.dev_server = await withTimeout(device.gatt.connect(), 6000, 'GATT Connect');
+
+          const decoder = new TextDecoder("utf-8");
+          const devInfoService = await withTimeout(devData.dev_server.getPrimaryService(__DEVINFO_SERVICE__), __GATT_OP_TIMEOUT_MS__, 'DevInfo');
+          devData.mfr_name = decoder.decode(await (await devInfoService.getCharacteristic(__MANUFACTURER_NAME__)).readValue()).replaceAll('\0', '').trim();
+          devData.mod_num  = decoder.decode(await (await devInfoService.getCharacteristic(__MODEL_NAME__)).readValue()).replaceAll('\0', '').trim();
+          devData.hw_ver   = decoder.decode(await (await devInfoService.getCharacteristic(__HARDWARE_REVISION__)).readValue()).replaceAll('\0', '').trim();
+          devData.fw_ver   = decoder.decode(await (await devInfoService.getCharacteristic(__FIRMWARE_REVISION__)).readValue()).replaceAll('\0', '').trim();
+
+          device.addEventListener('gattserverdisconnected', () => handleUnexpectedDisconnect(devData));
+
+          applySavedDataToDevice(devData);
+          __deviceConnected.push(devData);
+          added = true;
+          renderDeviceCard(devData);
+
+          return { status: 'added', name: devData.dev_name };
+        } catch (err) {
+          if (device && devData.dev_server && !added && device.gatt.connected) {
+            device.gatt.disconnect();
+          }
+          throw err;
+        }
+      }
+
+      async function autoConnectAll(silentOnEmpty) {
+        if (!navigator.bluetooth || !navigator.bluetooth.getDevices) {
+          if (!silentOnEmpty) {
+            DisablePage();
+            ShowMessage('getDevices() non attivo. Abilita il flag Web Bluetooth New Permissions Backend.', 'warning-icon', 3200);
+            DisablePage(3200);
+          }
+          return;
+        }
+
+        clearInterval(__pollTimer);
+        let knownDevices = [];
+        try {
+          knownDevices = await navigator.bluetooth.getDevices();
+        } catch (err) {}
+
+        const targets = knownDevices.filter(
+          (d) => d.name && d.name.startsWith(__WPAN_NAME_PREFIX__)
+        );
+
+        if (targets.length === 0) {
+          if (!silentOnEmpty) {
+            DisablePage();
+            ShowMessage('Nessun dispositivo ' + __WPAN_NAME_PREFIX__ + ' già salvato. Usa prima Connect.', 'warning-icon', 2400);
+            DisablePage(2400);
+          }
+          StartListPolling();
+          return;
+        }
+
+        DisablePage();
+        ShowMessage('Riconnessione a ' + targets.length + ' sensori...', 'loading-cursor');
+
+        let connectedCount = 0;
+        let failedNames = [];
+
+        for (const device of targets) {
+          try {
+            const res = await connectSingleDevice(device);
+            if (res.status === 'added') connectedCount++;
+          } catch (err) {
+            failedNames.push(device.name);
+          }
+        }
+
+        if (connectedCount > 0 && failedNames.length === 0) {
+          ShowMessage('Connessi ' + connectedCount + ' sensori!', 'green-tick-icon', 1400);
+          DisablePage(1400);
+        } else if (connectedCount > 0 && failedNames.length > 0) {
+          ShowMessage('Connessi ' + connectedCount + '. Offline: ' + failedNames.join(', '), 'warning-icon', 2800);
+          DisablePage(2800);
+        } else if (!silentOnEmpty) {
+          ShowMessage('Nessun sensore raggiungibile.', 'error-icon', 2200);
+          DisablePage(2200);
+        } else {
+          HideMessage();
+          EnablePage();
+        }
+
+        StartListPolling();
+      }
+
+      // =======================================================================
+      // Polling Stato & Aggiornamento Card
+      // =======================================================================
+      async function WaitRecordingStarted(devData, timeoutMs, intervalMs) {
+        if (devData.is_demo) return true;
+        const deadline = Date.now() + timeoutMs;
+        const devCtrlService = await devData.dev_server.getPrimaryService(__DEVCTRL_SERVICE__);
+        const statusCharacteristic = await devCtrlService.getCharacteristic(__DEVICE_STATUS__);
+        do {
+          if (!devData.dev_server.connected) return false;
+          const status = await withTimeout(statusCharacteristic.readValue(), __GATT_OP_TIMEOUT_MS__, 'StartVerify');
+          const value = status.getUint32(0, true);
+          if (value & __RECORDING__) return true;
+          await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        } while (Date.now() < deadline);
+        return false;
+      }
+
+      // Rilegge FE42 finche il bit RECORDING torna a 0
+      async function WaitRecordingStopped(devData, timeoutMs, intervalMs) {
+        if (devData.is_demo) return !(devData.demo_status & __RECORDING__);
+        const deadline = Date.now() + timeoutMs;
+        const devCtrlService = await withTimeout(
+          devData.dev_server.getPrimaryService(__DEVCTRL_SERVICE__),
+          __GATT_OP_TIMEOUT_MS__,
+          'Svc'
+        );
+        const statusCharacteristic = await withTimeout(
+          devCtrlService.getCharacteristic(__DEVICE_STATUS__),
+          __GATT_OP_TIMEOUT_MS__,
+          'StatusChar'
+        );
+        do {
+          if (!devData.dev_server || !devData.dev_server.connected) return false;
+          const status = await withTimeout(statusCharacteristic.readValue(), __GATT_OP_TIMEOUT_MS__, 'StopVerify');
+          const value = status.getUint32(0, true);
+          if (!(value & __RECORDING__)) return true;
+          await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        } while (Date.now() < deadline);
+        return false;
+      }
+
+      async function __DevListUpdate() {
+        if (__pollBusy) return;
+        __pollBusy = true;
+        try { await __DevListUpdateImpl(); } finally { __pollBusy = false; }
+      }
+
+      async function __DevInfoUpdate(devIndex) {
+        if (__pollBusy) return;
+        __pollBusy = true;
+        try { await __DevInfoUpdateImpl(devIndex); } finally { __pollBusy = false; }
+      }
+
+      function applyCardOffline(card) {
+        const infoIcon = card.querySelector('.card-info-icon');
+        const battIcon = card.querySelector('.card-batt-icon');
+        const battPct = card.querySelector('.card-batt-pct');
+        const recIcon = card.querySelector('.card-rec-icon');
+        const statusText = card.querySelector('.card-status-text');
+        const led = card.querySelector('.sensor-led');
+
+        card.classList.remove('is-recording', 'has-error', 'has-warning');
+        card.classList.add('is-offline');
+
+        infoIcon.className = 'card-info-icon icon-svg error-icon';
+        battIcon.className = 'card-batt-icon icon-svg bat-empty-icon';
+        battPct.innerText = '--%';
+        recIcon.className = 'card-rec-icon icon-svg rec-off-icon';
+        statusText.innerText = 'Offline';
+        if (led) led.setAttribute('class', 'sensor-led led-off');
+      }
+
+      function applyCardStatus(card, charge, value) {
+        const infoIcon = card.querySelector('.card-info-icon');
+        const battIcon = card.querySelector('.card-batt-icon');
+        const battPct = card.querySelector('.card-batt-pct');
+        const recIcon = card.querySelector('.card-rec-icon');
+        const statusText = card.querySelector('.card-status-text');
+        const led = card.querySelector('.sensor-led');
+
+        card.classList.remove('is-recording', 'has-error', 'has-warning', 'is-offline');
+
+        let devReady = true;
+        let devRecording = false;
+        let label = 'Ready';
+
+        if (value & __SHDOWN_ON__) {
+          infoIcon.className = 'card-info-icon icon-svg warning-icon';
+          card.classList.add('is-offline');
+          devReady = false;
+          label = 'Shutting Down';
+        } else if (value & __DEV_ERROR__) {
+          infoIcon.className = 'card-info-icon icon-svg error-icon';
+          card.classList.add('has-error');
+          devReady = false;
+          label = 'Error';
+        } else if (!(value & __PPS_READY__)) {
+          infoIcon.className = 'card-info-icon icon-svg warning-icon';
+          card.classList.add('has-warning');
+          devReady = false;
+          label = 'PPS Wait';
+        } else {
+          infoIcon.className = 'card-info-icon icon-svg info-icon';
+        }
+
+        battPct.innerText = charge + '%';
+        if (!(value & __DEV_PLUGGED__)) {
+          if (charge > 50) battIcon.className = 'card-batt-icon icon-svg bat-full-icon';
+          else if (charge > 10) battIcon.className = 'card-batt-icon icon-svg bat-half-icon';
+          else battIcon.className = 'card-batt-icon icon-svg bat-empty-icon';
+        } else {
+          battIcon.className = 'card-batt-icon icon-svg bat-charge-icon';
+          devReady = false;
+          if (label === 'Ready') label = 'Charging';
+        }
+
+        if (value & __RECORDING__) {
+          recIcon.className = 'card-rec-icon icon-svg rec-on-icon';
+          card.classList.add('is-recording');
+          devRecording = true;
+          label = 'Recording';
+        } else {
+          recIcon.className = 'card-rec-icon icon-svg rec-off-icon';
+        }
+
+        if (led) {
+          let ledClass = 'led-ready';
+          if (value & __SHDOWN_ON__) ledClass = 'led-off';
+          else if (value & __DEV_ERROR__) ledClass = 'led-error';
+          else if (value & __RECORDING__) ledClass = 'led-recording';
+          else if (value & __DEV_PLUGGED__) ledClass = 'led-charge';
+          else if (!(value & __PPS_READY__)) ledClass = 'led-warning';
+          led.setAttribute('class', 'sensor-led ' + ledClass);
+        }
+
+        statusText.innerText = label;
+        return { devReady, devRecording };
+      }
+
+      async function __DevListUpdateImpl() {
+        let recordingCount = 0;
+        let readyCount = 0;
+        let onlineCount = 0;
+
+        const tasks = __deviceConnected.map(async (dev) => {
+          const card = document.querySelector('.device-card[data-dev-id="' + CSS.escape(dev.dev_hndl.id) + '"]');
+          if (!card) return;
+
+          if (dev.is_disconnected) {
+            applyCardOffline(card);
+            dev.last_ready = false;
+            dev.last_recording = false;
+            if (!dev.is_demo && !dev.reconnecting && (Date.now() - (dev.last_reconn_try || 0) >= __AUTO_RECONN_PERIOD_MS__)) {
+              reconnectSingleDevice(dev, true);
+            }
+            return;
+          }
+
+          if (dev.is_demo) {
+            onlineCount++;
+            const st = applyCardStatus(card, dev.demo_charge, dev.demo_status);
+            dev.last_ready = st.devReady;
+            dev.last_recording = st.devRecording;
+            if (st.devReady) readyCount++;
+            if (st.devRecording) recordingCount++;
+            return;
+          }
+
+          if (!dev.dev_server || !dev.dev_server.connected) {
+            handleUnexpectedDisconnect(dev);
+            return;
+          }
+
+          try {
+            const pollOp = (async () => {
+              const batteryService = await dev.dev_server.getPrimaryService(__BATTERY_SERVICE__);
+              const charge = (await (await batteryService.getCharacteristic(__BATTERY_LEVEL__)).readValue()).getUint8(0);
+
+              const devCtrlService = await dev.dev_server.getPrimaryService(__DEVCTRL_SERVICE__);
+              const status = await (await devCtrlService.getCharacteristic(__DEVICE_STATUS__)).readValue();
+              const value = status.getUint32(0, true);
+              return { charge, value, devCtrlService };
+            })();
+
+            const { charge, value, devCtrlService } = await withTimeout(pollOp, __GATT_OP_TIMEOUT_MS__, dev.dev_name);
+            dev.error_count = 0;
+            onlineCount++;
+
+            const st = applyCardStatus(card, charge, value);
+            dev.last_ready = st.devReady;
+            dev.last_recording = st.devRecording;
+            if (st.devReady) readyCount++;
+            if (st.devRecording) recordingCount++;
+
+            if (!(value & __RECORDING__) && Date.now() - (dev.clock_sync || 0) >= __CLOCK_SYNC_PERIOD_MS__) {
+              const rtc = new Date();
+              const devClockCharacteristic = await devCtrlService.getCharacteristic(__DEVICE_CLOCK__);
+              await withTimeout(devClockCharacteristic.writeValueWithResponse(new Uint8Array([
+                Math.floor(rtc.getFullYear() / 100) & 0xff,
+                (rtc.getFullYear() % 100) & 0xff,
+                (rtc.getMonth() + 1) & 0xff,
+                rtc.getDate() & 0xff,
+                0x00,
+                rtc.getHours() & 0xff,
+                rtc.getMinutes() & 0xff,
+                rtc.getSeconds() & 0xff
+              ])), __GATT_OP_TIMEOUT_MS__, 'ClockSync');
+              dev.clock_sync = Date.now();
+            }
+          } catch (error) {
+            dev.error_count = (dev.error_count || 0) + 1;
+            dev.last_ready = false;
+            if (dev.error_count >= 3) {
+              handleUnexpectedDisconnect(dev);
+            } else {
+              card.classList.add('has-warning');
+              const statusText = card.querySelector('.card-status-text');
+              if (statusText) statusText.innerText = 'Retry...';
+              const led = card.querySelector('.sensor-led');
+              if (led) led.setAttribute('class', 'sensor-led led-error');
+            }
+          }
+        });
+
+        await Promise.allSettled(tasks);
+
+        // Aggiorna pill header + timer registrazione
+        const headerPill = document.getElementById("header_status_pill");
+        const headerText = document.getElementById("header_status_text");
+        if (recordingCount > 0) {
+          if (!__recStartTime) __recStartTime = Date.now();
+          headerPill.classList.add('rec-active');
+          headerText.innerText = 'REC ' + formatDuration(Date.now() - __recStartTime) + ' (' + recordingCount + ')';
+        } else {
+          __recStartTime = null;
+          headerPill.classList.remove('rec-active');
+          headerText.innerText = onlineCount + '/' + __deviceConnected.length + ' Online';
+        }
+
+        // Aggiorna pulsante Hero REC / STOP
+        const recBtn = document.getElementById("scan_tab_rec_btn");
+        const recLabel = document.getElementById("rec_btn_label");
+        if (__deviceConnected.length > 0) {
+          if (recordingCount > 0) {
+            recBtn.classList.add('is-stop');
+            recBtn.dataset.mode = 'stop';
+            recLabel.innerText = 'STOP REC (' + recordingCount + ')';
+            recBtn.disabled = false;
+          } else {
+            recBtn.classList.remove('is-stop');
+            recBtn.dataset.mode = 'start';
+            recLabel.innerText = (readyCount < __deviceConnected.length && readyCount > 0)
+              ? 'START REC (' + readyCount + '/' + __deviceConnected.length + ')'
+              : 'START REC';
+            recBtn.disabled = (readyCount === 0);
+          }
+        } else {
+          recBtn.classList.remove('is-stop');
+          recBtn.dataset.mode = 'start';
+          recLabel.innerText = 'START REC';
+          recBtn.disabled = true;
+        }
+      }
+
+      async function __DevInfoUpdateImpl(devIndex) {
+        const dev = __deviceConnected[devIndex];
+        if (!dev) {
+          document.getElementById("info_tab_btn").click();
+          return;
+        }
+
+        if (dev.is_demo) {
+          const now = new Date();
+          document.getElementById("info_clock").innerText =
+            NumToString(now.getDate(), 2) + '/' + NumToString(now.getMonth() + 1, 2) + '/' + now.getFullYear() +
+            ' - ' + NumToString(now.getHours(), 2) + ':' + NumToString(now.getMinutes(), 2) + ':' + NumToString(now.getSeconds(), 2);
+          document.getElementById("info_charge").innerText = dev.demo_charge + '%';
+          document.getElementById("info_status").innerText = dev.is_disconnected
+            ? 'OFFLINE'
+            : ((dev.demo_status & __RECORDING__) ? 'RECORDING' : 'READY');
+          document.getElementById("error_pwrsts").innerText = dev.demo_charge + '%';
+          ["error_cfgfile", "error_sdcsts", "error_gpssts", "error_imusts", "error_gpscfg", "error_imucfg", "error_ppssts"]
+            .forEach((id) => { document.getElementById(id).innerText = 'OK'; });
+          return;
+        }
+
+        try {
+          if (dev.dev_server && dev.dev_server.connected) {
+            const batteryService = await dev.dev_server.getPrimaryService(__BATTERY_SERVICE__);
+            const charge = (await (await batteryService.getCharacteristic(__BATTERY_LEVEL__)).readValue()).getUint8(0);
+            const devCtrlService = await dev.dev_server.getPrimaryService(__DEVCTRL_SERVICE__);
+            const clock = await (await devCtrlService.getCharacteristic(__DEVICE_CLOCK__)).readValue();
+            const status = await (await devCtrlService.getCharacteristic(__DEVICE_STATUS__)).readValue();
+
+            const year = clock.getUint8(0) * 100 + clock.getUint8(1);
+            document.getElementById("info_clock").innerText =
+              NumToString(clock.getUint8(3), 2) + '/' + NumToString(clock.getUint8(2), 2) + '/' + NumToString(year, 4) +
+              ' - ' + NumToString(clock.getUint8(5), 2) + ':' + NumToString(clock.getUint8(6), 2) + ':' + NumToString(clock.getUint8(7), 2);
+            document.getElementById("info_charge").innerText = charge + '%';
+
+            const value = status.getUint32(0, true);
+            const infoStatusEl = document.getElementById("info_status");
+            if (value & __SVCE_MODE__) infoStatusEl.innerText = 'SERVICE MODE';
+            else if (value & __DEV_ERROR__) infoStatusEl.innerText = 'ERROR';
+            else if (value & __DEV_BOOTING__) infoStatusEl.innerText = 'BOOTING';
+            else if (value & __PPS_WAITING__) infoStatusEl.innerText = 'PPS WAITING';
+            else if (value & __RECORDING__) infoStatusEl.innerText = 'RECORDING';
+            else if (value & __DEV_PLUGGED__) infoStatusEl.innerText = 'PLUGGED';
+            else if (value & __DEV_READY__) infoStatusEl.innerText = 'READY';
+            else if (value & __SHDOWN_ON__) infoStatusEl.innerText = 'SHUTTING DOWN';
+            else if (value & __GPSDBG_MODE__) infoStatusEl.innerText = 'GNSS DBG MODE';
+            else if (value & __IMUDBG_MODE__) infoStatusEl.innerText = 'IMU DBG MODE';
+
+            infoStatusEl.style.color = (value & __SVCE_MODE__) ? '#fbbf24' : ((value & __DEV_ERROR__) ? '#f87171' : '#f8fafc');
+
+            const setDiag = (id, isBad, badTxt, okTxt, badColor) => {
+              const el = document.getElementById(id);
+              el.innerText = isBad ? badTxt : okTxt;
+              el.style.color = isBad ? (badColor || '#f87171') : '#4ade80';
+            };
+
+            setDiag("error_pwrsts", value & __LOW_BATTERY__, 'LOW BATTERY', charge + '%');
+            setDiag("error_cfgfile", value & __CFG_BADFILE__, 'NOT VALID', 'OK');
+            setDiag("error_sdcsts", value & __SDC_FAULT__, 'FAULT', 'OK');
+            setDiag("error_gpssts", value & __GPS_FAULT__, 'FAULT', 'OK');
+            setDiag("error_imusts", value & __IMU_FAULT__, 'FAULT', 'OK');
+            setDiag("error_gpscfg", value & __GPS_BADFILE__, 'NOT VALID', 'OK');
+            setDiag("error_imucfg", value & __IMU_BADFILE__, 'NOT VALID', 'OK');
+            setDiag("error_ppssts", !(value & __PPS_READY__), 'NOT READY', 'OK', '#fbbf24');
+          } else {
+            document.getElementById("info_tab_btn").click();
+          }
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      // =======================================================================
+      // Event Listeners
+      // =======================================================================
+
+      // Connect
+      document.getElementById("scan_tab_conn_btn").addEventListener("click", async function () {
+        DisablePage();
+        ShowMessage('Seleziona un sensore SGS...', 'loading-cursor');
+        clearInterval(__pollTimer);
+
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [
+              { namePrefix: __WPAN_NAME_PREFIX__ },
+              { services: [__DEVCTRL_SERVICE__] }
+            ],
+            optionalServices: [__BATTERY_SERVICE__, __DEVINFO_SERVICE__]
+          });
+
+          ShowMessage('Connessione a ' + (device.name || 'sensore') + '...', 'loading-cursor');
+          const res = await connectSingleDevice(device);
+          ShowMessage(res.status === 'added' ? (res.name + ' connesso!') : 'Sensore già connesso!', 'green-tick-icon', 1300);
+          DisablePage(1300);
+        } catch (error) {
+          ShowMessage('Errore: ' + error.message, 'error-icon', 1600);
+          DisablePage(1600);
+        }
+
+        StartListPolling();
+      });
+
+      // Reconnect All
+      document.getElementById("scan_tab_reconn_btn").addEventListener("click", () => autoConnectAll(false));
+
+      // Modalita Riordino Touch (tocca due card per scambiarle)
+      document.getElementById("reorder_mode_btn").addEventListener("click", function () {
+        __reorderMode = !__reorderMode;
+        __swapFirstId = null;
+        this.classList.toggle('active', __reorderMode);
+        this.innerText = __reorderMode ? 'Fine Ordine' : 'Ordina';
+        document.getElementById("scan_tab_dev_grid").classList.toggle('reorder-mode', __reorderMode);
+        document.querySelectorAll('.device-card.swap-selected').forEach((c) => c.classList.remove('swap-selected'));
+        if (__reorderMode) {
+          ShowToast('Tocca due sensori per scambiarli di posto.', 'ok');
+        }
+      });
+
+      // Click sulle Card
+      document.getElementById("scan_tab_dev_grid").addEventListener('click', function (e) {
+        const card = e.target.closest('.device-card');
+        if (!card) return;
+
+        // Se in modalita Ordina Touch, tocca 2 card per scambiarle
+        if (__reorderMode) {
+          if (e.target.closest('select')) return;
+          const clickedId = card.dataset.devId;
+          if (!__swapFirstId) {
+            __swapFirstId = clickedId;
+            card.classList.add('swap-selected');
+          } else if (__swapFirstId === clickedId) {
+            __swapFirstId = null;
+            card.classList.remove('swap-selected');
+          } else {
+            const idxA = findDeviceIndexById(__swapFirstId);
+            const idxB = findDeviceIndexById(clickedId);
+            if (idxA !== -1 && idxB !== -1) {
+              const temp = __deviceConnected[idxA];
+              __deviceConnected[idxA] = __deviceConnected[idxB];
+              __deviceConnected[idxB] = temp;
+              reorderGridDomFromArray();
+              saveCurrentLayoutIfEnabled();
+            }
+            document.querySelectorAll('.device-card.swap-selected').forEach((c) => c.classList.remove('swap-selected'));
+            __swapFirstId = null;
+          }
+          return;
+        }
+
+        const reconnBtn = e.target.closest('.card-reconn-btn');
+        if (reconnBtn) {
+          const idx = findDeviceIndexById(card.dataset.devId);
+          if (idx !== -1) reconnectSingleDevice(__deviceConnected[idx], false);
+          return;
+        }
+
+        const demoFaultBtn = e.target.closest('.card-demo-fault-btn');
+        if (demoFaultBtn) {
+          const idx = findDeviceIndexById(card.dataset.devId);
+          if (idx === -1) return;
+          const dev = __deviceConnected[idx];
+          if (!dev.is_disconnected) {
+            handleUnexpectedDisconnect(dev);
+            demoFaultBtn.innerText = 'Ripristina';
+          } else {
+            reconnectSingleDevice(dev, false);
+          }
+          __DevListUpdate();
+          return;
+        }
+
+        const infoBtn = e.target.closest('.card-info-btn');
+        const shdownBtn = e.target.closest('.card-shdown-btn');
+        const discBtn = e.target.closest('.card-disc-btn');
+        if (!infoBtn && !shdownBtn && !discBtn) return;
+
+        const devIndex = findDeviceIndexById(card.dataset.devId);
+        if (devIndex === -1) return;
+        const dev = __deviceConnected[devIndex];
+
+        if (shdownBtn) {
+          const extraWarn = dev.last_recording ? ' Attenzione: registrazione in corso!' : '';
+          ShowConfirmModal(
+            'Spegni ' + dev.dev_name + '?',
+            'Verrà inviato il comando di spegnimento remoto al sensore (resterà visibile come Offline).' + extraWarn,
+            'Spegni',
+            () => shutdownSingleDevice(dev)
+          );
+          return;
+        }
+
+        if (infoBtn) {
+          clearInterval(__pollTimer);
+          document.getElementById("info_devname").innerText = dev.dev_name.replaceAll('\0', '');
+          document.getElementById("info_mfrname").innerText = dev.mfr_name.replaceAll('\0', '');
+          document.getElementById("info_modnum").innerText  = dev.mod_num.replaceAll('\0', '');
+          document.getElementById("info_hwver").innerText   = dev.hw_ver.replaceAll('\0', '');
+          document.getElementById("info_fwver").innerText   = dev.fw_ver.replaceAll('\0', '');
+
+          __DevInfoUpdate(devIndex);
+          __pollTimer = setInterval(() => __DevInfoUpdate(devIndex), 1000);
+
+          const iconEl = infoBtn.querySelector('.card-info-icon');
+          ShowTab(iconEl && iconEl.classList.contains("info-icon") ? "DEV_INFO_TAB" : "DEV_ERROR_TAB");
+        } else if (discBtn) {
+          clearInterval(__pollTimer);
+          dev.manual_disconnect = true;
+          if (!dev.is_demo && dev.dev_hndl.gatt && dev.dev_hndl.gatt.connected) {
+            dev.dev_hndl.gatt.disconnect();
+          }
+          __deviceConnected.splice(devIndex, 1);
+          removeDeviceCard(card.dataset.devId);
+          StartListPolling();
+        }
+      });
+
+      // Cambio posizione dalla card
+      document.getElementById("scan_tab_dev_grid").addEventListener('change', function (e) {
+        const posSelect = e.target.closest('.card-pos-select');
+        if (!posSelect) return;
+        const card = e.target.closest('.device-card');
+        if (!card) return;
+        const idx = findDeviceIndexById(card.dataset.devId);
+        if (idx === -1) return;
+        __deviceConnected[idx].position = posSelect.value;
+        saveCurrentLayoutIfEnabled();
+      });
+
+      // Flag memoria e Reset
+      document.getElementById("remember_layout_flag").addEventListener('change', function (e) {
+        try { localStorage.setItem(__STORAGE_FLAG_KEY__, e.target.checked ? 'true' : 'false'); } catch (err) {}
+        if (e.target.checked) saveCurrentLayoutIfEnabled();
+        updateSavedLayoutBadge();
+      });
+
+      document.getElementById("reset_layout_btn").addEventListener('click', function () {
+        try { localStorage.removeItem(__STORAGE_LAYOUT_KEY__); } catch (err) {}
+        updateSavedLayoutBadge();
+        ShowToast('Disposizione e ID cancellati.', 'ok');
+      });
+
+      // Pulsante Hero START REC / STOP REC
+      document.getElementById("scan_tab_rec_btn").addEventListener('click', async function () {
+        clearInterval(__pollTimer);
+
+        if (this.dataset.mode !== 'stop') {
+          saveSubjectDataToStorage();
+          const list = document.getElementById("rec_tab_dev_list");
+          list.innerHTML = '';
+
+          __deviceConnected.forEach((dev) => {
+            const isHealthy = !dev.is_disconnected && dev.last_ready;
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            row.dataset.devId = dev.dev_hndl.id;
+            row.dataset.ready = isHealthy ? 'true' : 'false';
+            row.innerHTML = `
+              <div style="${isHealthy ? '' : 'opacity:0.65;'}">
+                <div style="font-weight:800; color:#fff;">${EscapeHtml(dev.dev_name)}</div>
+                ${isHealthy ? '' : '<div style="font-size:0.8em; color:#f87171;">Offline / Non pronto (escluso dall\'avvio)</div>'}
+              </div>
+              <select class="rec-setup-select">
+                ${buildPositionOptionsHtml(dev.position || 'not-defined')}
+              </select>
+            `;
+            list.appendChild(row);
+          });
+
+          // Pre-popola automaticamente il campo note con il JSON del soggetto
+          document.getElementById('rec_tab_textbox').value = buildSubjectJsonString();
+          ShowTab("DEV_REC_TAB");
+        } else {
+          // STOP PARALLELO SU TUTTI I DISPOSITIVI ATTIVI + VERIFICA SU FE42
+          await waitPollIdle();
+          DisablePage();
+          ShowMessage('Arresto registrazioni in corso...', 'loading-cursor');
+
+          const activeDevs = __deviceConnected.filter((d) => !d.is_disconnected);
+          const stopTasks = activeDevs.map(async (dev) => {
+            if (dev.is_demo) {
+              dev.demo_status &= ~__RECORDING__;
+              return dev;
+            }
+            if (!dev.dev_server || !dev.dev_server.connected) {
+              throw new Error("Disconnected");
+            }
+            const devCtrlService = await withTimeout(dev.dev_server.getPrimaryService(__DEVCTRL_SERVICE__), __GATT_OP_TIMEOUT_MS__, 'Svc');
+            const recStopCharacteristic = await withTimeout(devCtrlService.getCharacteristic(__RECSTOP_CMD__), __GATT_OP_TIMEOUT_MS__, 'Char');
+            await withTimeout(recStopCharacteristic.writeValueWithResponse(new Uint8Array([0x00])), __GATT_OP_TIMEOUT_MS__, 'Stop');
+            return dev;
+          });
+
+          const results = await Promise.allSettled(stopTasks);
+          const failed = [];
+          const stoppedCmdDevs = [];
+
+          results.forEach((r, i) => {
+            if (r.status === 'fulfilled') {
+              stoppedCmdDevs.push(activeDevs[i]);
+            } else {
+              failed.push(activeDevs[i].dev_name.replaceAll('\0', ''));
+            }
+          });
+
+          // Verifica effettiva che il bit RECORDING sia sceso a 0 su FE42
+          if (stoppedCmdDevs.length > 0) {
+            ShowMessage('Verifica arresto registrazione...', 'loading-cursor');
+            const verifyResults = await Promise.all(stoppedCmdDevs.map((dev) =>
+              WaitRecordingStopped(dev, __RECSTOP_TIMEOUT_MS__, __RECSTOP_POLL_MS__)
+                .catch((error) => { console.error(error); return false; })
+            ));
+
+            verifyResults.forEach((stopped, idx) => {
+              if (!stopped) {
+                failed.push(stoppedCmdDevs[idx].dev_name.replaceAll('\0', ''));
+              }
+            });
+          }
+
+          if (failed.length === 0) {
+            ShowMessage('Registrazioni arrestate e verificate!', 'green-tick-icon', 1500);
+            DisablePage(1500);
+          } else {
+            ShowMessage('Stop non confermato su: ' + failed.join(', '), 'warning-icon', 3800);
+            DisablePage(3800);
+          }
+
+          StartListPolling();
+        }
+      });
+
+      // Annulla setup registrazione
+      document.getElementById("rec_tab_ko_btn").addEventListener('click', function () {
+        document.getElementById("rec_tab_dev_list").innerHTML = "";
+        document.getElementById("rec_tab_textbox").value = "";
+        ShowTab("DEV_SCAN_TAB");
+        StartListPolling();
+      });
+
+      // Aggiornamento immediato posizione anche per sensori temporaneamente disconnessi
+      document.getElementById("rec_tab_dev_list").addEventListener('change', function (e) {
+        const sel = e.target.closest('.rec-setup-select');
+        if (!sel) return;
+        const row = e.target.closest('.list-row');
+        if (!row) return;
+        const devIdx = findDeviceIndexById(row.dataset.devId);
+        if (devIdx === -1) return;
+        const dev = __deviceConnected[devIdx];
+        dev.position = sel.value;
+        const cardSelect = document.querySelector('.device-card[data-dev-id="' + CSS.escape(dev.dev_hndl.id) + '"] .card-pos-select');
+        if (cardSelect) cardSelect.value = sel.value;
+        saveCurrentLayoutIfEnabled();
+      });
+
+      // Avvio registrazione parallelo (tollerante a guasti / sensori offline)
+      document.getElementById("rec_tab_ok_btn").addEventListener('click', async function () {
+        const HdrSize = 1;
+        const LenSize = 1;
+        const tokenSize = 247 - HdrSize - LenSize;
+
+        const list = document.getElementById("rec_tab_dev_list");
+        const notes = document.getElementById("rec_tab_textbox").value;
+        const rows = Array.from(list.querySelectorAll('.list-row'));
+
+        await waitPollIdle();
+        DisablePage();
+        ShowMessage('Configurazione e avvio sensori pronti...', 'loading-cursor');
+
+        const configuredDevs = [];
+        const failed = [];
+        const skipped = [];
+
+        for (const row of rows) {
+          const devIdx = findDeviceIndexById(row.dataset.devId);
+          const dev = devIdx !== -1 ? __deviceConnected[devIdx] : null;
+          if (!dev) continue;
+
+          // Salva e sincronizza sempre la posizione scelta, anche se il sensore e offline
+          const position = row.querySelector('.rec-setup-select').value;
+          dev.position = position;
+          const cardSelect = document.querySelector('.device-card[data-dev-id="' + CSS.escape(dev.dev_hndl.id) + '"] .card-pos-select');
+          if (cardSelect) cardSelect.value = position;
+
+          if (row.dataset.ready !== 'true' || dev.is_disconnected) {
+            skipped.push(dev.dev_name.replaceAll('\0', ''));
+            continue;
+          }
+
+          if (dev.is_demo) {
+            configuredDevs.push(dev);
+            continue;
+          }
+
+          try {
+            if (!dev.dev_server || !dev.dev_server.connected) {
+              throw new Error("Disconnected");
+            }
+            const devCtrlService = await withTimeout(dev.dev_server.getPrimaryService(__DEVCTRL_SERVICE__), __GATT_OP_TIMEOUT_MS__, 'Svc');
+            const recStartCharacteristic = await withTimeout(devCtrlService.getCharacteristic(__RECSTART_CMD__), __GATT_OP_TIMEOUT_MS__, 'Char');
+
+            const msg = new TextEncoder().encode(
+              notes.length > 0
+                ? 'device position: ' + position + '\r\n\r\n' + notes + '\r\n\0'
+                : 'device position: ' + position + '\r\n\0'
+            );
+
+            let offset = 0;
+            let counter = 0;
+            while (offset < msg.length) {
+              const token = msg.subarray(offset, offset + tokenSize);
+              const chunk = new Uint8Array(HdrSize + LenSize + token.length);
+              chunk[0] = counter;
+              chunk[1] = token.length;
+              chunk.set(token, HdrSize + LenSize);
+              await withTimeout(recStartCharacteristic.writeValueWithResponse(chunk), __GATT_OP_TIMEOUT_MS__, 'Chunk');
+              offset += token.length;
+              counter = (counter + 1) % 0xFF;
+            }
+            configuredDevs.push(dev);
+          } catch (error) {
+            console.error("Metadata send failed on " + dev.dev_name + ":", error);
+            failed.push(dev.dev_name.replaceAll('\0', ''));
+          }
+        }
+
+        // Invio trigger START [0xFF, 0x00] in parallelo a tutti i configurati
+        const triggerTasks = configuredDevs.map(async (dev) => {
+          if (dev.is_demo) {
+            dev.demo_status |= __RECORDING__;
+            return dev;
+          }
+          const devCtrlService = await withTimeout(dev.dev_server.getPrimaryService(__DEVCTRL_SERVICE__), __GATT_OP_TIMEOUT_MS__, 'Svc');
+          const recStartCharacteristic = await withTimeout(devCtrlService.getCharacteristic(__RECSTART_CMD__), __GATT_OP_TIMEOUT_MS__, 'Char');
+          await withTimeout(recStartCharacteristic.writeValueWithResponse(Uint8Array.from([0xFF, 0x00])), __GATT_OP_TIMEOUT_MS__, 'Start');
+          return dev;
+        });
+
+        const triggerResults = await Promise.allSettled(triggerTasks);
+        const triggeredDevs = [];
+        triggerResults.forEach((res, idx) => {
+          const dev = configuredDevs[idx];
+          if (res.status === 'fulfilled') {
+            triggeredDevs.push(dev);
+          } else {
+            console.error("Start trigger failed on " + dev.dev_name + ":", res.reason);
+            failed.push(dev.dev_name.replaceAll('\0', ''));
+          }
+        });
+
+        // Verifica parallela che i sensori siano in stato RECORDING
+        let startedCount = 0;
+        if (triggeredDevs.length > 0) {
+          ShowMessage('Verifica avvio registrazione...', 'loading-cursor');
+          const verifyResults = await Promise.all(triggeredDevs.map((dev) =>
+            WaitRecordingStarted(dev, __RECSTART_TIMEOUT_MS__, __RECSTART_POLL_MS__)
+              .catch((error) => { console.error(error); return false; })
+          ));
+
+          verifyResults.forEach((started, idx) => {
+            if (started) {
+              startedCount++;
+            } else {
+              failed.push(triggeredDevs[idx].dev_name.replaceAll('\0', ''));
+            }
+          });
+        }
+
+        if (failed.length === 0 && startedCount > 0) {
+          saveCurrentLayoutIfEnabled();
+          ShowMessage(skipped.length > 0 ? ('Avviato su ' + startedCount + ' sensori (esclusi: ' + skipped.join(', ') + ')') : 'Registrazione avviata!', 'green-tick-icon', 1600);
+          DisablePage(1600);
+        } else if (startedCount > 0) {
+          saveCurrentLayoutIfEnabled();
+          ShowMessage('Avviato su ' + startedCount + '. Fallito su: ' + failed.join(', '), 'warning-icon', 3200);
+          DisablePage(3200);
+        } else {
+          saveCurrentLayoutIfEnabled();
+          ShowMessage('Avvio fallito su tutti i sensori.', 'red-cross-icon', 2800);
+          DisablePage(2800);
+        }
+
+        document.getElementById("rec_tab_textbox").value = "";
+        ShowTab("DEV_SCAN_TAB");
+        StartListPolling();
+      });
+
+      // Navigazione Info / Diagnostica
+      document.getElementById("info_tab_btn").addEventListener('click', function () {
+        clearInterval(__pollTimer);
+        ShowTab("DEV_SCAN_TAB");
+        StartListPolling();
+      });
+
+      document.getElementById("info_more_link").addEventListener('click', () => ShowTab("DEV_ERROR_TAB"));
+      document.getElementById("error_tab_btn").addEventListener('click', () => ShowTab("DEV_INFO_TAB"));
+
+      // Simulazione rapida sensore (+ Demo)
+      document.getElementById("add_demo_btn").addEventListener('click', function () {
+        const idx = __demoCounter++;
+        const idNum = String(idx).padStart(3, '0');
+        const presetCharges = [88, 42, 9];
+        const demoCharge = idx <= presetCharges.length ? presetCharges[idx - 1] : Math.floor(15 + Math.random() * 85);
+        const demoDev = {
+          dev_hndl: { id: 'demo-' + idNum, name: 'SGS-' + idNum },
+          dev_server: { connected: true },
+          dev_name: 'SGS-' + idNum,
+          mfr_name: 'Stonex Srl',
+          mod_num: 'Gestus Demo',
+          hw_ver: '1.0',
+          fw_ver: '1.0.0',
+          clock_sync: Date.now(),
+          is_demo: true,
+          is_disconnected: false,
+          manual_disconnect: false,
+          shutting_down: false,
+          last_ready: true,
+          last_recording: false,
+          error_count: 0,
+          last_reconn_try: 0,
+          reconnecting: false,
+          demo_charge: demoCharge,
+          demo_status: __DEV_READY__ | __PPS_READY__
+        };
+        applySavedDataToDevice(demoDev);
+        __deviceConnected.push(demoDev);
+        renderDeviceCard(demoDev);
+        StartListPolling();
+      });
+
+      // Gestione Uscita Kiosk Touch
+      async function triggerExitKiosk() {
+        DisablePage();
+        ShowMessage('Chiusura in corso...', 'loading-cursor');
+
+        // Disconnetti in modo pulito i dispositivi prima di uscire
+        try {
+          __deviceConnected.forEach((d) => {
+            if (!d.is_demo && d.dev_hndl && d.dev_hndl.gatt && d.dev_hndl.gatt.connected) {
+              d.dev_hndl.gatt.disconnect();
+            }
+          });
+        } catch (e) {}
+
+        // 1. Prova a chiamare l'endpoint del server locale Python
+        try {
+          await fetch('/api/exit', { method: 'POST', cache: 'no-store' });
+        } catch (e) {}
+
+        // 2. Fallback window.close() o navigazione indietro
+        setTimeout(() => {
+          try { window.close(); } catch (e) {}
+          if (history.length > 1) {
+            history.back();
+          } else {
+            window.location.href = 'about:blank';
+          }
+        }, 300);
+      }
+
+      document.getElementById("exit_kiosk_btn").addEventListener("click", function () {
+        const isRec = __deviceConnected.some((d) => !d.is_disconnected && (d.last_recording || (d.demo_status & __RECORDING__)));
+        const warnMsg = isRec ? 'Attenzione: ci sono sensori che stanno ancora registrando! Vuoi davvero uscire?' : 'Vuoi chiudere Gestus e tornare al launcher?';
+        ShowConfirmModal('Uscire dall\'applicazione?', warnMsg, 'Esci', triggerExitKiosk);
+      });
+
+      // Avvio
+      window.addEventListener("load", function () {
+        try {
+          document.getElementById("remember_layout_flag").checked = (localStorage.getItem(__STORAGE_FLAG_KEY__) === 'true');
+        } catch (err) {}
+
+        loadSubjectDataFromStorage();
+        ['subj_name', 'subj_experiment', 'subj_session', 'subj_age', 'subj_height', 'subj_weight', 'subj_gender'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('input', saveSubjectDataToStorage);
+        });
+        document.getElementById('subj_regen_btn').addEventListener('click', function () {
+          document.getElementById('subj_id').value = generateSubjectId();
+          saveSubjectDataToStorage();
+        });
+
+        updateSavedLayoutBadge();
+        UpdateEmptyState();
+        autoConnectAll(true);
+      });
+    </script>
+  </body>
+</html>

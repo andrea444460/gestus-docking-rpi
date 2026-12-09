@@ -1,0 +1,26 @@
+# secrets / VPN
+*.ovpn
+.env
+.env.*
+**/platform.env
+**/.config/gestus/
+
+# data / binaries
+gnss-sessions.zip
+gnss-sessions/
+*.dat
+*.bin
+*.obs
+*.nav
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# misc
+.DS_Store
+*.tmp
+.split-work/
