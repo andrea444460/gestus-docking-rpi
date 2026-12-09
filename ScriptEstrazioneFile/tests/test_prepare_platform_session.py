@@ -103,6 +103,36 @@ def main() -> int:
         except SystemExit:
             pass
 
+    with tempfile.TemporaryDirectory() as tmp:
+        session = Path(tmp)
+        # Label UI (left-foot…) → OpenSim, cartelle = posizione UI come extract
+        ui = [
+            ("pelvis", "pelvis", "SGS1A26110001", True),
+            ("right-thigh", "femur_r", "SGS1A26110002", True),
+            ("left-thigh", "femur_l", "SGS1A26110003", True),
+            ("right-tibia", "tibia_r", "SGS2A26110001", True),
+            ("left-tibia", "tibia_l", "SGS2A26110002", True),
+            ("right-foot", "calcn_r", "SGS2A26110003", True),
+            ("left-foot", "calcn_l", "SGS2A26110004", True),
+        ]
+        for folder, _seg, did, with_obs in ui:
+            d = session / folder
+            d.mkdir()
+            (d / f"{did}_REC_x_header.txt").write_text(
+                f"device position: {folder}\n", encoding="utf-8"
+            )
+            (d / f"{did}_REC_x_imu.bin").write_bytes(b"IMU")
+            if with_obs:
+                (d / f"{did}_REC_x_gnss.obs").write_text("obs\n", encoding="utf-8")
+        staging, meta = mod.prepare_staging(session, "ui-map")
+        segs = {d["segment"] for d in meta["devices"]}
+        assert segs == mod.LAYOUT_7
+        assert (staging / "calcn_l.bin").is_file()
+        assert (staging / "femur_r.obs").is_file()
+        assert mod.parse_device_position(
+            session / "left-foot" / "SGS2A26110004_REC_x_header.txt"
+        ) == "calcn_l"
+
     print("ok")
     return 0
 

@@ -38,13 +38,32 @@ LAYOUT_7 = frozenset(
 ALLOWED_SEGMENTS = LAYOUT_3 | LAYOUT_7
 POS_RE = re.compile(r"device\s+position\s*:\s*(\S+)", re.IGNORECASE)
 
+# Label UI docking → segment OpenSim (extract scrive la stringa grezza dell'header).
+UI_POSITION_TO_OPENSIM = {
+    "pelvis": "pelvis",
+    "torso": "torso",
+    "trunk": "torso",
+    "chest": "torso",
+    "left-thigh": "femur_l",
+    "right-thigh": "femur_r",
+    "left-tibia": "tibia_l",
+    "right-tibia": "tibia_r",
+    "left-foot": "calcn_l",
+    "right-foot": "calcn_r",
+    "left-shank": "tibia_l",
+    "right-shank": "tibia_r",
+    "left-calf": "tibia_l",
+    "right-calf": "tibia_r",
+}
+
 
 def parse_device_position(header_path: Path) -> str:
     text = header_path.read_text(encoding="utf-8", errors="replace")
     m = POS_RE.search(text)
     if not m:
         return ""
-    return m.group(1).strip().rstrip("\r")
+    raw = m.group(1).strip().rstrip("\r")
+    return UI_POSITION_TO_OPENSIM.get(raw, raw)
 
 
 def has_gnss_for_device(device_id: str) -> bool:
