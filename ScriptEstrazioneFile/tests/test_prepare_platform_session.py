@@ -38,9 +38,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         session = Path(tmp)
-        # layout 3: 1x SGS1 torso + 2x SGS2 feet
+        # layout 3: 1x SGS1 torso + 2x SGS2 feet (uno con obs per time shift)
         _device(session, "SGS1A1", "torso", with_obs=True)
-        _device(session, "SGS2A1", "calcn_l", with_obs=False)
+        _device(session, "SGS2A1", "calcn_l", with_obs=True)
         _device(session, "SGS2A2", "calcn_r", with_obs=False)
 
         staging, meta = mod.prepare_staging(session, "testsubject")
@@ -48,7 +48,8 @@ def main() -> int:
         assert (staging / "torso.obs").is_file()
         assert (staging / "torso.bin").is_file()
         assert (staging / "calcn_l.bin").is_file()
-        assert not (staging / "calcn_l.obs").exists()
+        assert (staging / "calcn_l.obs").is_file()
+        assert not (staging / "calcn_r.obs").exists()
         assert (staging / "metadata.json").is_file()
         assert meta["subject"] == "testsubject"
         assert {d["segment"] for d in meta["devices"]} == {
@@ -56,9 +57,13 @@ def main() -> int:
             "calcn_l",
             "calcn_r",
         }
+        assert "calcn_l.obs" in meta["file_list"]
         assert "metadata.json" in meta["file_list"]
         loaded = json.loads((staging / "metadata.json").read_text(encoding="utf-8"))
-        assert loaded["devices"][0]["has_gnss"] in (True, False)
+        by_seg = {d["segment"]: d for d in loaded["devices"]}
+        assert by_seg["torso"]["has_gnss"] is True
+        assert by_seg["calcn_l"]["has_gnss"] is False
+        assert by_seg["calcn_r"]["has_gnss"] is False
 
     with tempfile.TemporaryDirectory() as tmp:
         session = Path(tmp)
