@@ -107,6 +107,7 @@ class Stats:
     day: str = ""
     outside_date: int = 0
     split_done: int = 0
+    split_truncated: int = 0
     converted: int = 0
     errors: int = 0
     progress: object = None
@@ -920,7 +921,15 @@ def _split_one(job: _Job, work_root: Path, splitter, stats: Stats) -> Optional[P
         LOG.error("Split incompleto: %s", job.item.path.name)
         return None
     stats.split_done += 1
-    LOG.info("Split %s", job.item.path.name)
+    trunc_line = next(
+        (ln.strip() for ln in captured.getvalue().splitlines() if "Warning: truncated file" in ln),
+        None,
+    )
+    if trunc_line:
+        stats.split_truncated += 1
+        LOG.warning("Split %s: %s", job.item.path.name, trunc_line)
+    else:
+        LOG.info("Split %s", job.item.path.name)
     return staged
 
 
@@ -1339,6 +1348,8 @@ def brief_summary(stats: Stats) -> str:
     lines.append(f"Nuove: {stats.copied}")
     lines.append(f"Già presenti: {stats.skipped}")
     lines.append(f"Divise: {stats.split_done}")
+    if stats.split_truncated:
+        lines.append(f"Code troncate: {stats.split_truncated}")
     lines.append(f"RINEX: {stats.converted}")
     lines.append(f"Errori: {stats.errors}")
     return "\n".join(lines)
@@ -1378,6 +1389,7 @@ def log_summary(stats: Stats, dry_run: bool) -> None:
                     else []
                 ),
                 f"File divisi: {stats.split_done}",
+                f"Di cui con coda troncata: {stats.split_truncated}",
                 f"RINEX creati: {stats.converted}",
                 f"Errori: {stats.errors}",
             ]
