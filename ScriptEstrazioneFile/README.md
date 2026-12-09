@@ -127,7 +127,7 @@ Dopo l'estrazione:
 1. `create_platform_session.py --session-dir ~/gnss-sessions/REC_…` crea subject/device/recording e `.platform_session.json`.
 2. `upload_platform_session.py --session-dir …` prepara `upload_staging/` (segmenti OpenSim da `device position` nell'header) e carica su MinIO.
 
-La UI docking scrive già i value OpenSim (`pelvis`, `femur_l`, `calcn_r`, …) come `device position`. Layout ammessi: 3 (`torso`,`calcn_l`,`calcn_r`) o 7 lower-body. SGS2 resta `has_gnss: false` (niente RTK), ma se in cartella c’è `*_gnss.obs` viene comunque messo in staging: serve allo shift tempo IMU←RINEX su pp_sw.
+`prepare` accetta già i value OpenSim (`pelvis`, `femur_l`, `calcn_r`, …) e mappa anche le label UI (`left-foot`→`calcn_l`, `right-thigh`→`femur_r`, …). Layout ammessi: 3 (`torso`,`calcn_l`,`calcn_r`) o 7 lower-body. Extract mette i file in `<sessione>/<posizione>/`; `prepare` ricava il `DEVICE_ID` dal nome file (`SGS1…` / `SGS2…`). SGS2 resta `has_gnss: false` (niente RTK), ma se c’è `*_gnss.obs` viene messo in staging per lo shift tempo IMU←RINEX su pp_sw.
 
 `base.obs` / `base.nav`: non ancora gestiti in docking (TODO).
 

@@ -38,17 +38,39 @@ LAYOUT_7 = frozenset(
 ALLOWED_SEGMENTS = LAYOUT_3 | LAYOUT_7
 POS_RE = re.compile(r"device\s+position\s*:\s*(\S+)", re.IGNORECASE)
 
+# Label UI docking → segment OpenSim (extract scrive la stringa grezza dell'header).
+UI_POSITION_TO_OPENSIM = {
+    "pelvis": "pelvis",
+    "torso": "torso",
+    "trunk": "torso",
+    "chest": "torso",
+    "left-thigh": "femur_l",
+    "right-thigh": "femur_r",
+    "left-tibia": "tibia_l",
+    "right-tibia": "tibia_r",
+    "left-foot": "calcn_l",
+    "right-foot": "calcn_r",
+    "left-shank": "tibia_l",
+    "right-shank": "tibia_r",
+    "left-calf": "tibia_l",
+    "right-calf": "tibia_r",
+}
+
 
 def parse_device_position(header_path: Path) -> str:
     text = header_path.read_text(encoding="utf-8", errors="replace")
     m = POS_RE.search(text)
     if not m:
         return ""
-    return m.group(1).strip().rstrip("\r")
+    raw = m.group(1).strip().rstrip("\r")
+    return UI_POSITION_TO_OPENSIM.get(raw, raw)
 
 
 def has_gnss_for_device(device_id: str) -> bool:
     return device_id.upper().startswith("SGS1")
+
+
+_DEVICE_ID_RE = re.compile(r"^(SGS[12][A-Za-z0-9]+)_", re.IGNORECASE)
 
 
 def find_device_dirs(session_dir: Path) -> list[Path]:
@@ -73,12 +95,29 @@ def pick_one(device_dir: Path, patterns: tuple[str, ...]) -> Optional[Path]:
     return matches[0] if matches else None
 
 
+def device_id_from_dir(device_dir: Path) -> str:
+    """ID sensore da nome file; la cartella extract è la posizione OpenSim."""
+    for pat in ("*_imu.bin", "*_header.txt", "*_gnss.obs"):
+        hit = pick_one(device_dir, (pat,))
+        if hit is None:
+            continue
+        m = _DEVICE_ID_RE.match(hit.name)
+        if m:
+            return m.group(1)
+    if device_dir.name.upper().startswith("SGS"):
+        return device_dir.name
+    raise SystemExit(
+        f"Impossibile ricavare DEVICE_ID in {device_dir} "
+        "(attesi file SGS*_imu.bin / header / obs)"
+    )
+
+
 def collect_devices(session_dir: Path) -> list[dict[str, Any]]:
     """Lista device con segment/has_gnss e path sorgente obs/bin."""
     devices: list[dict[str, Any]] = []
     seen_segments: dict[str, str] = {}
     for device_dir in find_device_dirs(session_dir):
-        device_id = device_dir.name
+        device_id = device_id_from_dir(device_dir)
         header = pick_one(device_dir, ("*_header.txt",))
         segment = parse_device_position(header) if header else ""
         if not segment or segment == "not-defined":
