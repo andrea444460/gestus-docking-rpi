@@ -656,11 +656,28 @@
         font-size: 1.45em;
         letter-spacing: 0.04em;
         background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.15;
       }
 
       .btn-rec-hero.is-stop {
         background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
         animation: pulseStopBtn 1.6s infinite;
+      }
+
+      .rec-chrono {
+        display: none;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.72em;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        opacity: 0.95;
+      }
+
+      .btn-rec-hero.is-stop .rec-chrono {
+        display: block;
       }
 
       @keyframes pulseStopBtn {
@@ -1060,6 +1077,7 @@
           </div>
           <button id="scan_tab_rec_btn" type="button" class="btn-touch btn-rec-hero" disabled>
             <span id="rec_btn_label">START REC</span>
+            <span id="rec_chrono" class="rec-chrono" aria-live="polite">00:00</span>
           </button>
         </div>
       </main>
@@ -1219,6 +1237,7 @@
       let __reorderMode = false;
       let __swapFirstId = null;
       let __recStartTime = null;
+      let __recChronoTimer = null;
 
       // =======================================================================
       // Gestione Soggetto e Note JSON
@@ -1534,9 +1553,47 @@
 
       function formatDuration(ms) {
         const totalSec = Math.max(0, Math.floor(ms / 1000));
-        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const hh = Math.floor(totalSec / 3600);
+        const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
         const ss = String(totalSec % 60).padStart(2, '0');
-        return mm + ':' + ss;
+        return hh > 0 ? (String(hh).padStart(2, '0') + ':' + mm + ':' + ss) : (mm + ':' + ss);
+      }
+
+      function tickRecChrono() {
+        if (__recStartTime == null) return;
+        const elapsed = formatDuration(Date.now() - __recStartTime);
+        const chronoEl = document.getElementById("rec_chrono");
+        if (chronoEl) chronoEl.textContent = elapsed;
+        const headerText = document.getElementById("header_status_text");
+        const headerPill = document.getElementById("header_status_pill");
+        if (headerText && headerPill && headerPill.classList.contains('rec-active')) {
+          const m = headerText.innerText.match(/\((\d+)\)\s*$/);
+          const countSuffix = m ? ' (' + m[1] + ')' : '';
+          headerText.innerText = 'REC ' + elapsed + countSuffix;
+        }
+      }
+
+      function startRecChrono(atMs) {
+        __recStartTime = atMs != null ? atMs : Date.now();
+        clearInterval(__recChronoTimer);
+        const recBtn = document.getElementById("scan_tab_rec_btn");
+        const headerPill = document.getElementById("header_status_pill");
+        if (recBtn) {
+          recBtn.classList.add('is-stop');
+          recBtn.dataset.mode = 'stop';
+          recBtn.disabled = false;
+        }
+        if (headerPill) headerPill.classList.add('rec-active');
+        tickRecChrono();
+        __recChronoTimer = setInterval(tickRecChrono, 250);
+      }
+
+      function stopRecChrono() {
+        clearInterval(__recChronoTimer);
+        __recChronoTimer = null;
+        __recStartTime = null;
+        const chronoEl = document.getElementById("rec_chrono");
+        if (chronoEl) chronoEl.textContent = '00:00';
       }
 
       function UpdateEmptyState() {
@@ -2095,16 +2152,16 @@
         const headerPill = document.getElementById("header_status_pill");
         const headerText = document.getElementById("header_status_text");
         if (recordingCount > 0) {
-          if (!__recStartTime) __recStartTime = Date.now();
+          if (__recStartTime == null) startRecChrono();
           headerPill.classList.add('rec-active');
           headerText.innerText = 'REC ' + formatDuration(Date.now() - __recStartTime) + ' (' + recordingCount + ')';
         } else {
-          __recStartTime = null;
+          stopRecChrono();
           headerPill.classList.remove('rec-active');
           headerText.innerText = onlineCount + '/' + __deviceConnected.length + ' Online';
         }
 
-        // Aggiorna pulsante Hero REC / STOP
+        // Aggiorna pulsante Hero REC / STOP (+ cronometro sotto etichetta)
         const recBtn = document.getElementById("scan_tab_rec_btn");
         const recLabel = document.getElementById("rec_btn_label");
         if (__deviceConnected.length > 0) {
@@ -2112,6 +2169,7 @@
             recBtn.classList.add('is-stop');
             recBtn.dataset.mode = 'stop';
             recLabel.innerText = 'STOP REC (' + recordingCount + ')';
+            tickRecChrono();
             recBtn.disabled = false;
           } else {
             recBtn.classList.remove('is-stop');
@@ -2600,10 +2658,12 @@
 
         if (failed.length === 0 && startedCount > 0) {
           saveCurrentLayoutIfEnabled();
+          startRecChrono();
           ShowMessage(skipped.length > 0 ? ('Avviato su ' + startedCount + ' sensori (esclusi: ' + skipped.join(', ') + ')') : 'Registrazione avviata!', 'green-tick-icon', 1600);
           DisablePage(1600);
         } else if (startedCount > 0) {
           saveCurrentLayoutIfEnabled();
+          startRecChrono();
           ShowMessage('Avviato su ' + startedCount + '. Fallito su: ' + failed.join(', '), 'warning-icon', 3200);
           DisablePage(3200);
         } else {
