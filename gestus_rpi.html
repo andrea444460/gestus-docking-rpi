@@ -1561,29 +1561,19 @@
 
       function tickRecChrono() {
         if (__recStartTime == null) return;
-        const elapsed = formatDuration(Date.now() - __recStartTime);
         const chronoEl = document.getElementById("rec_chrono");
-        if (chronoEl) chronoEl.textContent = elapsed;
-        const headerText = document.getElementById("header_status_text");
-        const headerPill = document.getElementById("header_status_pill");
-        if (headerText && headerPill && headerPill.classList.contains('rec-active')) {
-          const m = headerText.innerText.match(/\((\d+)\)\s*$/);
-          const countSuffix = m ? ' (' + m[1] + ')' : '';
-          headerText.innerText = 'REC ' + elapsed + countSuffix;
-        }
+        if (chronoEl) chronoEl.textContent = formatDuration(Date.now() - __recStartTime);
       }
 
       function startRecChrono(atMs) {
         __recStartTime = atMs != null ? atMs : Date.now();
         clearInterval(__recChronoTimer);
         const recBtn = document.getElementById("scan_tab_rec_btn");
-        const headerPill = document.getElementById("header_status_pill");
         if (recBtn) {
           recBtn.classList.add('is-stop');
           recBtn.dataset.mode = 'stop';
           recBtn.disabled = false;
         }
-        if (headerPill) headerPill.classList.add('rec-active');
         tickRecChrono();
         __recChronoTimer = setInterval(tickRecChrono, 250);
       }
@@ -2148,13 +2138,13 @@
 
         await Promise.allSettled(tasks);
 
-        // Aggiorna pill header + timer registrazione
+        // Pill header (stato sensori) + cronometro solo sul tasto STOP REC
         const headerPill = document.getElementById("header_status_pill");
         const headerText = document.getElementById("header_status_text");
         if (recordingCount > 0) {
           if (__recStartTime == null) startRecChrono();
           headerPill.classList.add('rec-active');
-          headerText.innerText = 'REC ' + formatDuration(Date.now() - __recStartTime) + ' (' + recordingCount + ')';
+          headerText.innerText = 'REC (' + recordingCount + ')';
         } else {
           stopRecChrono();
           headerPill.classList.remove('rec-active');
