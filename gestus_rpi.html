@@ -2712,12 +2712,14 @@
           saveSubjectDataToStorage();
         });
 
-        // Tastiera su schermo (Squeekboard) via server del launcher: Chromium kiosk non la apre da solo.
+        // Tastiera su schermo (Squeekboard) via /osk/* del launcher HTTP.
         (function setupOnScreenKeyboard() {
           let hideTimer = null;
           function osk(show) {
             try {
-              fetch(show ? '/osk/show' : '/osk/hide', { method: 'GET', cache: 'no-store' }).catch(function () {});
+              const base = (location.origin && location.origin !== 'null') ? location.origin : '';
+              if (!base) return; // file://: niente server OSK
+              fetch(base + (show ? '/osk/show' : '/osk/hide'), { method: 'GET', cache: 'no-store' }).catch(function () {});
             } catch (err) {}
           }
           function wantsKeyboard(el) {
@@ -2726,16 +2728,19 @@
             if (tag === 'TEXTAREA') return true;
             if (tag !== 'INPUT') return false;
             const type = (el.type || 'text').toLowerCase();
-            return type === 'text' || type === 'search' || type === 'number' || type === 'tel' || type === '';
+            return type === 'text' || type === 'search' || type === 'number' || type === 'tel' || type === 'password' || type === '';
           }
-          document.addEventListener('focusin', function (ev) {
-            if (!wantsKeyboard(ev.target)) return;
+          function showFor(el) {
+            if (!wantsKeyboard(el)) return;
             if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
             osk(true);
-          });
+          }
+          document.addEventListener('focusin', function (ev) { showFor(ev.target); });
+          // Touch: mostra subito al tap (prima/insieme al focus)
+          document.addEventListener('pointerdown', function (ev) { showFor(ev.target); }, true);
           document.addEventListener('focusout', function (ev) {
             if (!wantsKeyboard(ev.target)) return;
-            hideTimer = setTimeout(function () { osk(false); }, 250);
+            hideTimer = setTimeout(function () { osk(false); }, 280);
           });
         })();
 

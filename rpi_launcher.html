@@ -1561,6 +1561,37 @@
           if (typeof confirmCallback === 'function') confirmCallback();
           closeConfirm();
         });
+
+        // Tastiera su schermo (Squeekboard) via /osk/* del server locale
+        (function setupOnScreenKeyboard() {
+          let hideTimer = null;
+          function osk(show) {
+            try {
+              const base = (location.origin && location.origin !== 'null') ? location.origin : '';
+              if (!base) return;
+              fetch(base + (show ? '/osk/show' : '/osk/hide'), { method: 'GET', cache: 'no-store' }).catch(() => {});
+            } catch (err) {}
+          }
+          function wantsKeyboard(el) {
+            if (!el || el.readOnly || el.disabled) return false;
+            const tag = (el.tagName || '').toUpperCase();
+            if (tag === 'TEXTAREA') return true;
+            if (tag !== 'INPUT') return false;
+            const type = (el.type || 'text').toLowerCase();
+            return ['text', 'search', 'number', 'tel', 'password', 'url', 'email', 'date', ''].includes(type);
+          }
+          function showFor(el) {
+            if (!wantsKeyboard(el)) return;
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            osk(true);
+          }
+          document.addEventListener('focusin', (ev) => showFor(ev.target));
+          document.addEventListener('pointerdown', (ev) => showFor(ev.target), true);
+          document.addEventListener('focusout', (ev) => {
+            if (!wantsKeyboard(ev.target)) return;
+            hideTimer = setTimeout(() => osk(false), 280);
+          });
+        })();
       });
     </script>
   </body>
