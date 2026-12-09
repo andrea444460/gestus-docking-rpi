@@ -396,16 +396,19 @@ class LauncherApi:
             clean_rel = target.lstrip("./")
             full_url = f"{self.base_url}/{clean_rel}"
 
+        # Non usare --kiosk: a schermo intero esclusivo Squeekboard resta dietro e
+        # i campi Nome/… non mostrano la tastiera. --app + maximized lascia l'OSK sopra.
         cmd = [
             chromium_bin,
-            "--kiosk",
+            f"--app={full_url}",
+            "--ozone-platform=wayland",
+            "--start-maximized",
             "--noerrdialogs",
             "--disable-infobars",
             # Evita il popup "inserisci la password del keyring" su Raspberry Pi.
             "--password-store=basic",
             "--enable-experimental-web-platform-features",
             "--enable-features=WebBluetoothNewPermissionsBackend",
-            full_url,
         ]
 
         try:
